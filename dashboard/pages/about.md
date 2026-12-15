@@ -1,5 +1,6 @@
 ---
 title: How the score works
+hide_title: true
 ---
 
 # How the score works

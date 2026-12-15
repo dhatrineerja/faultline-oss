@@ -1,90 +1,87 @@
 ---
 title: Faultline
+hide_title: true
 ---
-
-# Faultline: package health for 2,000 PyPI packages
-
-Scores show which widely used Python packages have **low recent activity** or may **need support**, based on public GitHub and PyPI data. A score supports a decision; it does not replace a security review.
 
 ```sql meta
 select * from faultline.meta
 ```
 
-<BigValue data={meta} value=built_at title="Site built" />
-<BigValue data={meta} value=as_of title="Scores as of (day)" />
-<BigValue data={meta} value=formula_version title="Formula version" />
-<BigValue data={meta} value=repos_waiting title="Repos waiting for a refresh read" />
+<section class="fl-landing-hero">
+  <div class="fl-reveal">
+    <p class="num" style="font-family:var(--fl-head);font-weight:500;letter-spacing:.09em;text-transform:uppercase;font-size:14px;color:var(--fl-muted)">Open-source package health</p>
+    <h1>Find the weak link before something breaks.</h1>
+    <p>Faultline watches <b><Value data={meta} column=packages /></b> widely used Python packages and shows which ones are quiet, stretched thin or resting on something fragile.</p>
+    <div class="fl-btns">
+      <a class="fl-btn" href="/needs-support/">See what needs support</a>
+      <a class="fl-btn alt" href="/packages/">Search a package</a>
+    </div>
+  </div>
+  <div class="fl-art fl-reveal d2"><img src="/img/hero.svg" alt="A chain of packages where the last one has a crack" /></div>
+</section>
 
-Scores cover the 90 days up to the end of the "as of" day. The site is rebuilt after each good data refresh; if a run fails, the last good data stays up.
+<section class="fl-chapter fl-reveal">
+  <div>
+    <div class="num">Chapter 1 · The problem</div>
+    <h2>Stars measure popularity, not health.</h2>
+    <p>left-pad, Log4Shell, the xz backdoor. Each one was a story about <b>who maintains a package</b> and what it quietly depends on, not about how many people liked it.</p>
+    <p>A package can look perfect on its own page and still lean on a project nobody has touched in a year.</p>
+  </div>
+  <div class="fl-art"><div class="fl-stat" style="padding:40px"><div class="fl-big">3</div><div class="l">levels down is where the weak link usually hides</div></div></div>
+</section>
 
-```sql by_status
-select
-  case status
-    when 'scored' then 'Scored'
-    when 'dormant' then 'Dormant: no recent merge or release'
-    when 'unmapped' then 'Not matched to a GitHub repo'
-    else 'Insufficient data'
-  end as status,
-  count(*) as packages
-from faultline.scores
-group by 1
-order by 2 desc
-```
+<section class="fl-chapter flip fl-reveal">
+  <div>
+    <div class="num">Chapter 2 · The signal</div>
+    <h2>One transparent score, built from activity.</h2>
+    <p>Six measures turn public GitHub and PyPI activity into a single 0 to 100 score: who is still merging, whether contributors stay, how fast people reply, how often releases ship.</p>
+    <p>The formula is written down, versioned and open. Anyone can recompute it.</p>
+  </div>
+  <div class="fl-art">
+    <div class="fl-steps">
+      <div class="fl-card"><img src="/img/icon-track.svg" alt="" /><h3>Track</h3><p class="fl-note">Activity from public data</p></div>
+      <div class="fl-card"><img src="/img/icon-map.svg" alt="" /><h3>Map</h3><p class="fl-note">Where risk hides</p></div>
+      <div class="fl-card"><img src="/img/icon-prove.svg" alt="" /><h3>Prove</h3><p class="fl-note">Test it against history</p></div>
+    </div>
+  </div>
+</section>
 
-<DataTable data={by_status} />
+<section class="fl-chapter fl-reveal">
+  <div>
+    <div class="num">Chapter 3 · The picture today</div>
+    <h2>Most packages are fine. Some need support.</h2>
+    <p><b><Value data={meta} column=scored /></b> packages are scored and <b><Value data={meta} column=dormant /></b> are dormant: no merge or release by a person in 90 days. Dormant is a prompt to look, because a finished, stable package can look quiet too.</p>
+    <p class="fl-note">Scores as of <Value data={meta} column=as_of />. Wording is always about packages, never about people.</p>
+  </div>
+  <div class="fl-art">
+    <div class="fl-grid two" style="margin:0">
+      <div class="fl-stat"><div class="n"><Value data={meta} column=scored /></div><div class="l">Scored</div></div>
+      <div class="fl-stat" style="background:var(--fl-butter)"><div class="n"><Value data={meta} column=dormant /></div><div class="l">Dormant</div></div>
+    </div>
+  </div>
+</section>
 
-## Lowest scores that need a closer look
+<section class="fl-chapter flip fl-reveal">
+  <div>
+    <div class="num">Chapter 4 · The honesty</div>
+    <h2>It tells you how sure it is, and how fresh.</h2>
+    <p>Every score carries a confidence label and the date it covers. The site rebuilds after each good data refresh, and if a run fails the last good data stays up.</p>
+  </div>
+  <div class="fl-art">
+    <div class="fl-card"><div class="head">Always shown with a score</div><p>Score, status, confidence, formula version and date.</p><p class="fl-note">Low confidence means only two or three measures were available.</p></div>
+  </div>
+</section>
 
-Archived or deprecated packages are shown with their flags. Low-confidence scores rest on only two measures.
+<section class="fl-end fl-reveal">
 
-```sql watch
-select
-  package,
-  '/packages/' || package as link,
-  status,
-  confidence,
-  score,
-  release_recency_days as days_since_release,
-  is_archived,
-  is_inactive
-from faultline.scores
-where score is not null
-order by score asc
-limit 25
-```
+## Now look up the packages you rely on.
 
-<DataTable data={watch} link=link rows=25>
-  <Column id=package />
-  <Column id=score />
-  <Column id=status />
-  <Column id=confidence />
-  <Column id=days_since_release />
-  <Column id=is_archived />
-  <Column id=is_inactive />
-</DataTable>
+Free to use and share with credit, under CC BY 4.0.
 
-## All packages
+<div class="fl-btns">
+  <a class="fl-btn" href="/packages/">Search packages</a>
+  <a class="fl-btn alt" href="/about/">How the score works</a>
+  <a class="fl-btn alt" href="/overview/">Overview</a>
+</div>
 
-```sql all_packages
-select
-  package,
-  '/packages/' || package as link,
-  status,
-  confidence,
-  score,
-  release_recency_days as days_since_release,
-  repo
-from faultline.scores
-order by package
-```
-
-<DataTable data={all_packages} link=link search=true rows=20>
-  <Column id=package />
-  <Column id=score />
-  <Column id=status />
-  <Column id=confidence />
-  <Column id=days_since_release />
-  <Column id=repo />
-</DataTable>
-
-See [how the score works](/about) and the data credits.
+</section>

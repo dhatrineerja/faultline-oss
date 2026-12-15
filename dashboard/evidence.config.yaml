@@ -1,62 +1,42 @@
 appearance:
-  default: system
-  switcher: true
+  default: light
+  switcher: false
 
 theme:
   colorPalettes:
     default:
-      light:
-        - "#236aa4"
-        - "#45a1bf"
-        - "#a5cdee"
-        - "#8dacbf"
-        - "#85c7c6"
-        - "#d2c6ac"
-        - "#f4b548"
-        - "#8f3d56"
-        - "#71b9f4"
-        - "#46a485"
-      dark:
-        - "#236aa4"
-        - "#45a1bf"
-        - "#a5cdee"
-        - "#8dacbf"
-        - "#85c7c6"
-        - "#d2c6ac"
-        - "#f4b548"
-        - "#8f3d56"
-        - "#71b9f4"
-        - "#46a485"
+      light: &palette
+        - "#3F6E8C"
+        - "#5E442E"
+        - "#BCD1DE"
+        - "#A8452E"
+        - "#7FA3BA"
+        - "#FFEFB9"
+        - "#7A6350"
+        - "#5F7A4B"
+      dark: *palette
   colorScales:
     default:
-      light:
-        - "#ADD8E6"
-        - "#00008B"
-      dark:
-        - "#ADD8E6"
-        - "#00008B"
+      light: &scale
+        - "#A8452E"
+        - "#FFEFB9"
+        - "#3F6E8C"
+      dark: *scale
   colors:
-    primary:
-      light: "#2563eb"
-      dark: "#3b82f6"
-    accent:
-      light: "#c2410c"
-      dark: "#fdba74"
-    base:
-      light: "#ffffff"
-      dark: "#09090b"
-    info:
-      light: "#0284c7"
-      dark: "#38bdf8"
-    positive:
-      light: "#16a34a"
-      dark: "#4ade80"
-    warning:
-      light: "#f8c900"
-      dark: "#fbbf24"
-    negative:
-      light: "#dc2626"
-      dark: "#f87171"
+    primary: "#5E442E"
+    primary-content: "#FFF8E2"
+    accent: "#3F6E8C"
+    accent-content: "#FFF8E2"
+    base: "#FFF8E2"
+    base-200: "#FFFBEE"
+    base-300: "#E6DCC0"
+    base-heading: "#3A2A1B"
+    base-content: "#3A2A1B"
+    base-content-muted: "#7A6350"
+    info: "#3F6E8C"
+    positive: "#5F7A4B"
+    warning: "#7A6350"
+    negative: "#A8452E"
 
 plugins:
   components:

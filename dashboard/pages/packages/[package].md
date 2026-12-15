@@ -1,5 +1,6 @@
 ---
 title: Package
+hide_title: true
 ---
 
 ```sql p
@@ -10,36 +11,55 @@ select * from faultline.scores where package = '${params.package}'
 select * from faultline.meta
 ```
 
+```sql parts
+select 'Maintainer activity' as measure, 'People who merged or released in 90 days' as what, maintainer_activity as value, pct_maintainer_activity as position from ${p}
+union all select 'Contributor retention', 'Share of earlier contributors still active', contributor_retention, pct_contributor_retention from ${p}
+union all select 'Responsiveness', 'Median hours to a first maintainer reply', responsiveness_hours, pct_responsiveness from ${p}
+union all select 'Pull request flow', 'Share merged or closed within 30 days', pr_flow, pct_pr_flow from ${p}
+union all select 'Release recency', 'Days since the last PyPI release', release_recency_days, pct_release_recency from ${p}
+union all select 'Maintainer concentration', 'Fewest people behind half of recent commits', bus_factor, pct_bus_factor from ${p}
+```
+
 # {params.package}
 
-<BigValue data={p} value=score title="Health score (0 to 100, higher is healthier)" />
-<BigValue data={p} value=status title="Status" />
-<BigValue data={p} value=confidence title="Confidence" />
-<BigValue data={p} value=as_of title="As of (day)" />
+<p class="fl-note">Repository: <Value data={p} column=repo />. Formula <Value data={meta} column=formula_version />. Scores as of <Value data={p} column=as_of />.</p>
 
-Repository: <Value data={p} column=repo />. Formula version <Value data={meta} column=formula_version />.
+<div class="fl-grid two fl-reveal">
+  <div class="fl-stat">
+    <div class="n" style="font-size:64px"><Value data={p} column=score fmt="0.0" /></div>
+    <div class="l">Health score, 0 to 100 (higher is healthier)</div>
+    <div style="margin-top:14px;height:10px;border-radius:5px;background:linear-gradient(90deg,#A8452E,#FFEFB9,#3F6E8C);position:relative">
+      {#each p as r}
+      <div style={'position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:#3A2A1B;left:' + Math.min(Math.max(Number(r.score), 0), 100) + '%'}></div>
+      {/each}
+    </div>
+  </div>
+  <div class="fl-card">
+    <div class="head">About this score</div>
+    {#each p as r}
+    <p><span class={'fl-tag ' + (r.status === 'dormant' ? 'dormant' : r.status === 'scored' ? '' : 'muted')}>{r.status}</span>
+    <span class={'fl-tag ' + (r.confidence === 'low' ? 'low' : '')}>{r.confidence} confidence</span></p>
+    <p class="fl-note">{r.n_components} of 6 measures available. Archived on GitHub: {r.is_archived}. Marked inactive on PyPI: {r.is_inactive}.</p>
+    {/each}
+  </div>
+</div>
 
 ## What the score is made of
 
-Each measure becomes a 0 to 100 position within the 2,000 tracked packages (100 is best). Empty means there was too little data to measure it.
+<div class="fl-grid three fl-reveal">
+{#each parts as r}
+  <div class="fl-card">
+    <h3>{r.measure}</h3>
+    <p class="fl-note">{r.what}</p>
+    <p style="font-family:var(--fl-head);font-size:28px;font-weight:600;color:var(--fl-walnut);margin-top:10px">{r.position == null ? 'No data' : Number(r.position).toFixed(0)}<span class="fl-note" style="font-weight:400"> {r.position == null ? '' : 'of 100'}</span></p>
+    <div style="height:8px;border-radius:4px;background:var(--fl-line)"><div style={'height:8px;border-radius:4px;background:var(--fl-blue);width:' + (r.position == null ? 0 : Number(r.position)) + '%'}></div></div>
+    <p class="fl-note" style="margin-top:8px">Raw value: {r.value == null ? 'none' : Number(r.value).toFixed(2)}</p>
+  </div>
+{/each}
+</div>
 
-```sql parts
-select 'Maintainer activity (people who merged or released)' as measure, maintainer_activity as value, pct_maintainer_activity as position from p
-union all select 'Contributor retention (share of earlier contributors still active)', contributor_retention, pct_contributor_retention from p
-union all select 'Responsiveness (median hours to a first maintainer reply)', responsiveness_hours, pct_responsiveness from p
-union all select 'Pull request flow (share merged or closed within 30 days)', pr_flow, pct_pr_flow from p
-union all select 'Release recency (days since the last PyPI release)', release_recency_days, pct_release_recency from p
-union all select 'Maintainer concentration (fewest people behind half of recent commits)', bus_factor, pct_bus_factor from p
-```
+<div class="fl-call fl-reveal">
 
-<DataTable data={parts}>
-  <Column id=measure />
-  <Column id=value />
-  <Column id=position title="Position (0 to 100)" />
-</DataTable>
+A "dormant" status means no merge or release by a person in the last 90 days. A "low" confidence score rests on two or three measures, so treat it as a prompt to look, not a verdict. [How the score works](/about/)
 
-<BarChart data={parts} x=measure y=position swapXY=true yMax=100 />
-
-Flags: archived on GitHub: <Value data={p} column=is_archived />. Marked inactive on PyPI: <Value data={p} column=is_inactive />.
-
-A "dormant" status means no merge or release by a person in the last 90 days. A "low" confidence score rests on two measures only, so treat it as a prompt to look, not a verdict. [How the score works](/about).
+</div>
