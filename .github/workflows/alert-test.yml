@@ -1,0 +1,19 @@
+name: alert-test
+
+# Manual only. Fails on purpose so we can confirm the failure email reaches the owner.
+# It touches no data, no secrets and no site.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fail-on-purpose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail on purpose
+        run: |
+          echo "::error::Deliberate failure to test the alert. Nothing is wrong."
+          exit 1
