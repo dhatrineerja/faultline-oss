@@ -63,6 +63,9 @@ jobs:
       - name: Export the derived tables
         if: steps.gate.outputs.go == 'true'
         run: python ops/export_site_data.py
+      - name: Update the derived dataset (private until the owner makes it public)
+        if: steps.gate.outputs.go == 'true'
+        run: python ops/publish_dataset.py
       - name: Build the site
         if: steps.gate.outputs.go == 'true'
         working-directory: dashboard

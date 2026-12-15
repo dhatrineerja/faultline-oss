@@ -106,4 +106,4 @@ pytest
 
 ## Licence
 
-The code is released under the [Apache License 2.0](LICENSE). Published package-level scores will be licensed CC BY 4.0 with attribution to the upstream sources; see [docs/rules/data-licence.md](docs/rules/data-licence.md). The raw data lake contains GitHub usernames and is not published.
+The code is released under the [Apache License 2.0](LICENSE). Package scores by Faultline (Dhatri Neerja) are licensed CC BY 4.0, with attribution to the upstream sources; see [docs/rules/data-licence.md](docs/rules/data-licence.md). The raw data lake contains GitHub usernames and is not published.

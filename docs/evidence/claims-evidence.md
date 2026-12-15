@@ -35,7 +35,7 @@ A claim is PASS only when the measured number meets its rule. PENDING means the 
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Python tests | `python -m pytest -q` | 20 passed |
+| Python tests | `python -m pytest -q` | 24 passed |
 | Lint | `ruff check src tests ops` | all checks passed |
 | Data tests (dbt) | `dbt test --profiles-dir .` in `transform/` | 32 passed, 0 warnings, 0 errors |
 | CI | `ci` workflow | success on every push to `main` |

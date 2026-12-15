@@ -24,4 +24,7 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_DATASET_REPO: ${{ secrets.HF_DATASET_REPO }}
-        run: python ops/squash_history.py
+        run: |
+          python ops/squash_history.py
+          # the derived dataset gets a commit whenever scores change; same rule, small files
+          python ops/squash_history.py --repo "${HF_DATASET_REPO%%/*}/faultline-scores" || true

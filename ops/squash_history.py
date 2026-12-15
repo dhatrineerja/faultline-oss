@@ -48,11 +48,12 @@ def used_gb(api: HfApi, repo: str) -> float:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", help="dataset to squash (default: HF_DATASET_REPO)")
     parser.add_argument("--force", action="store_true", help="squash even if history is short")
     parser.add_argument("--dry-run", action="store_true", help="only report, change nothing")
     args = parser.parse_args()
     load_dotenv()
-    repo = token("HF_DATASET_REPO")
+    repo = args.repo or token("HF_DATASET_REPO")
     api = HfApi(token=token("HF_TOKEN"))
 
     commits = len(api.list_repo_commits(repo, repo_type="dataset"))

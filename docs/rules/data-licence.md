@@ -23,9 +23,12 @@ GH Archive is not used (see the plan, section 14). Only package-level results ar
 
 ## Attribution notice (to appear on the dataset card and the site)
 
-Contains data derived from GitHub, PyPI, deps.dev (CC BY 4.0) and OSV (CC BY 4.0 for the PyPI and GitHub Advisory sources). Package scores by Faultline are licensed CC BY 4.0.
+Contains data derived from GitHub, PyPI, deps.dev (CC BY 4.0) and OSV (CC BY 4.0 for the PyPI and GitHub Advisory sources). Package scores by Faultline (Dhatri Neerja), CC BY 4.0.
 
-## Still to do before publishing
+## Status
 
-1. Create a separate public dataset for the derived tables. Do not make the raw lake public.
-2. Add this licence and the notice to the dataset card and the README.
+Licence confirmed 15 December 2026: CC BY 4.0, credited to "Faultline (Dhatri Neerja)".
+
+1. Done: a separate dataset for the derived tables (`faultline-scores`) with the licence and notice on its card. `ops/publish_dataset.py` builds it from the scores and refuses to write any column that could identify a person. The site workflow refreshes it after each good build. The raw lake stays private.
+2. Done: the notice is on the dataset card, the About page and the README.
+3. Open (owner's step): change `faultline-scores` from private to public on Hugging Face, after checking its files once.
