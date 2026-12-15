@@ -29,7 +29,7 @@ A claim is PASS only when the measured number meets its rule. PENDING means the 
 | C4 | **PASS** | Lowest headroom 3,455 points over 120 refresh runs; no repo cut short |
 | C5 | **PASS** | Commit 50c2b48: CI success |
 
-**Reading it.** C1 and the low success rate (209 of 347) come from a Hugging Face storage problem: from 10 December the private dataset reached its 100 GB limit and about half of the runs failed to save. Squashing the dataset history on 15 December brought it to 1.4 GB, and runs succeed again; C1 should return to PASS 24 hours after the last failure. A second problem, the events job stopping early on the GitHub rate limit since 11 December, is described in [stage-1-checkpoint.md](stage-1-checkpoint.md) and in the runbook. The 7-day week of 9 to 16 November, measured when the outside trigger was new, is also in the checkpoint document: 363 of 364 runs succeeded and the longest gap was 1.0 hour.
+**Reading it.** C1 and the low success rate (209 of 347) come from a Hugging Face storage problem: from 10 December the private dataset reached its 100 GB limit and about half of the runs failed to save. Squashing the dataset history on 15 December brought it to 1.4 GB, and runs succeed again; C1 should return to PASS 24 hours after the last failure. A second problem, the events job stopping early on the GitHub rate limit from 11 to 15 December, cleared on 15 December; it is described in the runbook, and C3 will fail until the re-read of every repo (about 8 hours from 12:00 UTC on 15 December) is finished. The 7-day week of 9 to 16 November, measured when the outside trigger was new, is also in the checkpoint document: 363 of 364 runs succeeded and the longest gap was 1.0 hour.
 
 ## Tests
 

@@ -25,6 +25,7 @@ from faultline.sources.github_events import fetch_events, make_client
 TABLE = "events_api"
 MIN_RATE_LEFT = 200  # stop early rather than exhaust the hourly limit
 WORKERS = 8
+EXIT_RATE_LIMITED = 3  # the run stopped early because the hourly allowance was nearly used up
 SCHEMA = pa.schema(
     [
         ("id", pa.string()),
@@ -80,7 +81,8 @@ def load_state(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
-def run(root: Path, upload: bool, limit: int | None) -> None:
+def run(root: Path, upload: bool, limit: int | None) -> bool:
+    """Load events for the tracked repos; return True if the run stopped early on the rate limit."""
     state_path = root.parent / "state" / "events_api.json"
     if upload and not state_path.exists():
         fetch("state/events_api.json", root.parent)  # a fresh runner restores the last state
@@ -170,6 +172,7 @@ def run(root: Path, upload: bool, limit: int | None) -> None:
     )
     if low_rate:
         print("stopped early: rate limit nearly exhausted", file=sys.stderr)
+    return low_rate
 
 
 def main() -> None:
@@ -178,7 +181,8 @@ def main() -> None:
     parser.add_argument("--limit", type=int, help="only the first N repos (for testing)")
     args = parser.parse_args()
     load_dotenv()
-    run(lake_dir(), upload=not args.no_upload, limit=args.limit)
+    if run(lake_dir(), upload=not args.no_upload, limit=args.limit):
+        sys.exit(EXIT_RATE_LIMITED)  # saved what it could, but most repos were not read: not a good run
 
 
 if __name__ == "__main__":

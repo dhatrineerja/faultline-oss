@@ -44,7 +44,7 @@ Run on GitHub's own 30-minute schedule alone, the refresh started about every 6 
 
 ### Known problem after the window
 
-From 10 December 2026 the dataset reached the Hugging Face private storage limit and about half of the refresh runs failed; it was fixed on 15 December by squashing the history (see the runbook). From 11 December the events job also stopped early on the GitHub rate limit, reading about 13 of 1,647 repos per run, so event data for 11 to 15 December is incomplete. This is being investigated and is not part of the 9 to 16 November measurement.
+From 10 December 2026 the dataset reached the Hugging Face private storage limit and about half of the refresh runs failed; it was fixed on 15 December by squashing the history (see the runbook). From 11 December the events job also stopped early on the GitHub rate limit, reading about 13 of 1,647 repos per run, so event data for 10 to 13 December is incomplete for busy repos. It cleared on 15 December; every repo was queued to be read again directly from GraphQL, and a rate-limited run now fails visibly (see the runbook). Neither problem is part of the 9 to 16 November measurement.
 
 ## How "7 straight days" is judged
 

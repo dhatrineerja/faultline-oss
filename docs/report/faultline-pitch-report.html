@@ -373,7 +373,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
   <table class="t18" style="margin-bottom:20px">
     <tr><th style="width:42%">Risk</th><th>Mitigation</th></tr>
     <tr><td>The free scheduler runs late: about every 6 hours measured, and busy repositories lost events between runs</td><td>An outside scheduler now starts the refresh every 30 minutes (longest gap 1.0 h over 7 days); heartbeat and email alerts are live; a six-month backfill refills gaps</td></tr>
-    <tr><td>GitHub rate limits: a 5,000-call hourly allowance</td><td>ETags (an unchanged repository costs nothing) and batching kept headroom above 4,100 in the 7-day week; in December the allowance ran out for an unconfirmed reason, which is under investigation</td></tr>
+    <tr><td>GitHub rate limits: a 5,000-call hourly allowance</td><td>ETags (an unchanged repository costs nothing) and batching kept headroom above 4,100 in the 7-day week; in December the allowance ran out for a reason that is not proven; a rate-limited run now fails visibly</td></tr>
     <tr><td>Incomplete PyPI-to-GitHub mapping</td><td>Override file and a public "unmapped" report: 4 of 2,000 repositories are not found, 1 more cannot be loaded</td></tr>
     <tr><td>Neo4j free-tier cap or idle pause</td><td>Stay under 80% of the cap; rebuild from the lake; Postgres as fallback</td></tr>
     <tr><td>A wrong or gamed score</td><td>Open components, "low confidence" labels, published misses; the early baseline warning is reported, not hidden</td></tr>
@@ -413,7 +413,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
   </table>
   <p style="font-size:19px;margin:14px 0 6px"><b>Open problems</b></p>
   <p style="font-size:18px;margin-bottom:5px">1. From 10 December the private dataset hit its 100 GB storage limit, because every refresh keeps old file copies in history; about half of the runs failed. Fixed on 15 December by squashing the history to 1.4 GB, with a weekly automatic squash.</p>
-  <p style="font-size:18px;margin-bottom:5px">2. Since 11 December the events job stops early on the GitHub rate limit and reads about 13 of 1,647 repositories per run. Cause not yet confirmed; a diagnostic is running.</p>
+  <p style="font-size:18px;margin-bottom:5px">2. From 11 to 15 December the events job stopped early on the GitHub rate limit, reading about 13 of 1,647 repositories per run, and lost event data for busy repositories. It cleared on 15 December; every repository is being re-read directly, a rate-limited run now fails visibly, and the cause is not proven.</p>
   <p style="font-size:18px">3. The dashboard builds in CI but is not published, and the deliberate-failure alert test has not been run.</p>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>16</span></div>
 </section>

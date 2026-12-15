@@ -68,3 +68,11 @@ Hugging Face counts every old copy of every file in the commit history as privat
 
 `ops/squash_history.py` does this safely: it lists all files before and after and fails if one is missing. The `squash-history` workflow runs it every Sunday at 03:17 UTC and squashes only if the history has 300 or more commits or storage is above 20 GB. Squashing cannot be undone, so older versions of a file are gone; nothing in the pipeline reads them. A refresh that runs during the squash may fail once and the next run recovers. To check the size: `python ops/squash_history.py --dry-run`.
 
+## When the events load stops early on the rate limit
+
+The events job reads about 1,650 repos each run, and an unchanged repo costs nothing because GitHub answers 304. Between 11 and 15 December 2026 every run began with its hourly allowance almost used up (about 170 of 5,000 calls left), stopped after reading about 13 repos, and still showed as a green run. Event data for 10 to 13 December was lost for busy repos, because the Events API keeps only each repo's latest 300 events. It cleared on its own at 11:00 UTC on 15 December, after the storage fix; the cause of the drain was not proven. The likely cause is the retry loop re-reading changed repos on every failed save while storage was full. What changed:
+
+- A run that stops early now exits with code 3, the workflow shows it as a failed run with an error message (no retries), and the heartbeat and failed-workflow emails fire.
+- Every refresh run prints the token owner and the calls already used at its start (`rate limits at start`), so a drained allowance is visible in the log.
+- To recover lost days, the refresh state was reseeded on 15 December: all 1,647 repos were put on the waiting list since 10 December 19:00 UTC, and the refresh reads them 100 per run (about 8 hours). Scores for those repos are re-read directly from GraphQL, which does not depend on the lost events. Until the list is empty, `as_of` lags and the claims check reports C3 as failed.
+

@@ -62,12 +62,18 @@ jobs:
           # Retry a few times: state is saved only after data is stored, so a retry is safe.
           for attempt in 1 2 3; do
             python -m faultline.ingestion.events_api && exit 0
+            code=$?
+            if [ "$code" -eq 3 ]; then
+              # Stopped early on the rate limit: retrying cannot help, and a green run would hide it.
+              echo "::error::Events load stopped early: the GitHub hourly allowance was nearly used up"
+              exit 1
+            fi
             echo "attempt $attempt failed" >&2
             sleep 60
           done
           exit 1
       # Bring every score component up to date for the repos that changed: the events say which
-      # repos had activity, and at most 60 of them (oldest waiting first) are read again through
+      # repos had activity, and at most 100 of them (oldest waiting first) are read again through
       # GraphQL (src/faultline/ingestion/repo_refresh.py). A failure here must not fail the events
       # load or the heartbeat: the repos stay in the waiting list and are read on a later run.
       - name: Refresh changed repos
