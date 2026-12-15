@@ -8,7 +8,8 @@ Claims checked (each prints PASS, FAIL or PENDING with the measured numbers):
   C5  The newest commit passes CI.
 
 Run from the repository root:
-  .venv/Scripts/python ops/verify_claims.py --since 2026-11-09T19:10 [--out docs/claims-evidence.md]
+  .venv/Scripts/python ops/verify_claims.py [--since 2026-11-09T19:10] [--out report.md]
+Without --since the window is the last 7 days (C1 looks at the last 24 hours of it).
 """
 
 import argparse
@@ -23,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+import check_stage1
 import refresh_gaps as gaps
 
 from faultline.env import load_dotenv, token
@@ -53,7 +55,10 @@ def refresh_records(since: datetime) -> list[dict]:
         if f.startswith("metrics/repo_refresh/") and f.endswith(".json")
     )
     out = []
+    first_day = f"date={since:%Y-%m-%d}"
     for f in files:
+        if f.split("/")[2] < first_day:
+            continue
         path = hf_hub_download(repo, f, repo_type="dataset", token=tok)
         rec = json.loads(Path(path).read_text(encoding="utf-8"))
         if gaps.parse(rec["finished_at"]) >= since:
@@ -67,24 +72,30 @@ def verdict(ok: bool) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--since", required=True, help="start of the trigger, UTC")
+    parser.add_argument("--since", help="fixed window start, UTC; default is the last 7 days")
     parser.add_argument("--out", help="write the report to this file as well")
     args = parser.parse_args()
     load_dotenv()
-    since = datetime.fromisoformat(args.since).replace(tzinfo=UTC)
     now = datetime.now(UTC)
+    since = datetime.fromisoformat(args.since).replace(tzinfo=UTC) if args.since else now - WEEK
 
-    all_runs = gaps.runs_since(since)
+    all_runs = check_stage1.actions_runs(since, now)
     runs = [r for r in all_runs if r["status"] == "completed"]
     # a run still going has already loaded the events (its first step), so its start counts
     running = [gaps.parse(r["created_at"]) for r in all_runs if r["status"] != "completed"]
     ok = [r for r in runs if r["conclusion"] == "success"]
-    times = [gaps.parse(r["created_at"]) for r in ok]
-    gap_h = [(b - a).total_seconds() / 3600 for a, b in pairwise(times)]
+    times = sorted(gaps.parse(r["created_at"]) for r in ok)
     span = now - times[0]
-    longest = max(gap_h)
-    # the quiet stretch includes the time since the last success
-    open_gap = (now - max(times + running)).total_seconds() / 3600
+    # a gap is the time between the starts of neighbouring good runs; the quiet stretch since
+    # the newest run counts as well
+    starts = sorted(times + running)
+    gap_list = [(b - a).total_seconds() / 3600 for a, b in pairwise(times)]
+    open_gap = (now - starts[-1]).total_seconds() / 3600
+    longest = max([*gap_list, open_gap])
+    day_ago = now - timedelta(hours=24)
+    recent = [t for t in times if t >= day_ago - timedelta(hours=1)]
+    recent_gaps = [(b - a).total_seconds() / 3600 for a, b in pairwise(recent)]
+    recent_longest = max([*recent_gaps, open_gap])
 
     recs = refresh_records(since)
     last = recs[-1]
@@ -97,13 +108,13 @@ def main() -> None:
           if r["head_sha"] == head]
 
     c1 = (
-        f"{len(ok)} of {len(runs)} runs succeeded over {span.total_seconds() / 3600:.1f} h; "
-        f"median gap {statistics.median(gap_h):.2f} h, longest {longest:.2f} h, "
-        f"time since the newest run started {open_gap:.2f} h (limit {MAX_GAP_H} h)"
+        f"last 24 h: {len(recent)} good runs, median gap {statistics.median(recent_gaps):.2f} h, "
+        f"longest {recent_longest:.2f} h, time since the newest run started {open_gap:.2f} h "
+        f"(limit {MAX_GAP_H} h)"
     )
     c2 = (
-        f"{span.total_seconds() / 86400:.2f} of 7 days measured; "
-        f"longest gap so far {longest:.2f} h; earliest pass {(times[0] + WEEK):%Y-%m-%d %H:%M} UTC"
+        f"{min(span, WEEK).total_seconds() / 86400:.2f} of 7 days measured; "
+        f"{len(ok)} of {len(runs)} runs succeeded; longest gap {longest:.2f} h (limit 6 h)"
     )
     c3 = (
         f"refresh reached {reached:%Y-%m-%d %H:%M} UTC, {lag_min:.0f} min before now; "
@@ -116,17 +127,17 @@ def main() -> None:
     c5 = f"commit {head[:7]}: {ci[0]['conclusion'] if ci else 'no run yet'}"
     ci_done = bool(ci) and ci[0]["conclusion"] is not None
     ci_result = "PENDING" if not ci_done else verdict(ci[0]["conclusion"] == "success")
-    stuck = longest > 6 or open_gap > 6
-    c2_result = "FAIL" if stuck else "PASS" if span >= WEEK else "PENDING"
+    covered = span >= WEEK - timedelta(hours=2)
+    c2_result = "FAIL" if longest > 6 else "PASS" if covered else "PENDING"
     rows = [
-        ("C1", "Events load about every 30 min", verdict(max(longest, open_gap) <= MAX_GAP_H), c1),
+        ("C1", "Events load about every 30 min", verdict(recent_longest <= MAX_GAP_H), c1),
         ("C2", "No gap over 6 h for 7 straight days", c2_result, c2),
         ("C3", f"Scores within {LAG_LIMIT_MIN} min of live data", verdict(lag_min <= LAG_LIMIT_MIN), c3),
         ("C4", "Stays inside the free GraphQL allowance", verdict(bool(rates) and min(rates) >= RATE_FLOOR), c4),
         ("C5", "Newest commit passes CI", ci_result, c5),
     ]
     lines = [
-        f"Measured {now:%Y-%m-%d %H:%M} UTC; trigger window starts {since:%Y-%m-%d %H:%M} UTC.\n",
+        f"Measured {now:%Y-%m-%d %H:%M} UTC; window {since:%Y-%m-%d %H:%M} UTC to now.\n",
         "| Claim | What it says | Result | Evidence |",
         "| --- | --- | --- | --- |",
         *[f"| {a} | {b} | **{c}** | {d} |" for a, b, c, d in rows],

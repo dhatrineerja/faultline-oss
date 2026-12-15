@@ -9,8 +9,10 @@ Reads three things and prints a markdown report:
 Run from the repository root:  .venv\\Scripts\\python ops\\check_stage1.py
 """
 
+import argparse
 import json
 import sys
+import urllib.parse
 import urllib.request
 from collections import Counter
 from datetime import UTC, datetime, timedelta
@@ -43,29 +45,39 @@ def parse(ts: str) -> datetime:
     return datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
 
 
-def actions_runs() -> list[dict]:
-    runs, page = [], 1
-    while True:
-        batch = github(f"actions/workflows/refresh.yml/runs?per_page=100&page={page}")[
-            "workflow_runs"
-        ]
-        runs += [
-            r
-            for r in batch
-            if parse(r["created_at"]) >= START and r["event"] in ("schedule", "workflow_dispatch")
-        ]
-        if len(batch) < 100 or parse(batch[-1]["created_at"]) < START:
-            return runs
-        page += 1
+def actions_runs(start: datetime, end: datetime) -> list[dict]:
+    """Refresh runs created between start and end, fetched in 3-day chunks because the Actions
+    API returns at most 1,000 results for one query."""
+    found: dict[int, dict] = {}
+    lo = start
+    while lo < end:
+        hi = min(lo + timedelta(days=3), end)
+        span = urllib.parse.quote(f"{lo:%Y-%m-%dT%H:%M:%SZ}..{hi:%Y-%m-%dT%H:%M:%SZ}")
+        page = 1
+        while True:
+            batch = github(
+                f"actions/workflows/refresh.yml/runs?per_page=100&page={page}&created={span}"
+            )["workflow_runs"]
+            found.update({r["id"]: r for r in batch})
+            if len(batch) < 100:
+                break
+            page += 1
+        lo = hi
+    return [r for r in found.values() if r["event"] in ("schedule", "workflow_dispatch")]
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--start", help="UTC start of the window (default: the first good run)")
+    parser.add_argument("--end", help="UTC end of the window (default: now)")
+    args = parser.parse_args()
     load_dotenv()
-    now = datetime.now(UTC)
-    runs = [r for r in actions_runs() if r["status"] == "completed"]
+    start = datetime.fromisoformat(args.start).replace(tzinfo=UTC) if args.start else START
+    now = datetime.fromisoformat(args.end).replace(tzinfo=UTC) if args.end else datetime.now(UTC)
+    runs = [r for r in actions_runs(start, now) if r["status"] == "completed"]
     ok = sorted(parse(r["created_at"]) for r in runs if r["conclusion"] == "success")
     failed = [r for r in runs if r["conclusion"] != "success"]
-    elapsed = now - START
+    elapsed = now - start
     expected = int(elapsed.total_seconds() // 1800)
     gaps = [b - a for a, b in zip([*ok, now][:-1], ok[1:] + [now], strict=False)] if ok else []
     longest = max(gaps, default=timedelta(0))
@@ -83,7 +95,7 @@ def main() -> int:
     records = [
         json.loads(p.read_text("utf-8")) for p in sorted(local.glob("metrics/events_api/**/*.json"))
     ]
-    records = [r for r in records if parse(r["finished_at"]) >= START]
+    records = [r for r in records if start <= parse(r["finished_at"]) <= now]
     events = (
         f"read_parquet('{(local / 'events_api').as_posix()}/**/*.parquet', hive_partitioning=false)"
     )
@@ -109,7 +121,7 @@ def main() -> int:
 
     print(f"# Stage 1 checkpoint report, measured {now:%Y-%m-%d %H:%M} UTC\n")
     print(
-        f"Window: {START:%Y-%m-%d %H:%M} UTC to now ({elapsed.days} days {elapsed.seconds // 3600} h).\n"
+        f"Window: {start:%Y-%m-%d %H:%M} UTC to {now:%Y-%m-%d %H:%M} UTC ({elapsed.days} days {elapsed.seconds // 3600} h).\n"
     )
     print("| Measure | Value |\n| --- | --- |")
     print(
