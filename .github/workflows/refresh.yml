@@ -36,6 +36,9 @@ jobs:
           test -n "$T" || { echo "GH_API_TOKEN is empty or missing"; exit 1; }
           code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $T" https://api.github.com/rate_limit)
           test "$code" = 200 || { echo "GitHub answered $code"; exit 1; }
+          # Diagnostic: how much of the hourly allowance is already used before this run does anything.
+          curl -s -H "Authorization: Bearer $T" https://api.github.com/rate_limit | python -c "import sys,json,datetime as d; r=json.load(sys.stdin)['resources']; print('rate limits at start:', {k:(v['used'],v['limit'],d.datetime.fromtimestamp(v['reset'],d.UTC).strftime('%H:%M')) for k,v in r.items() if k in ('core','graphql')})"
+          echo "token belongs to: $(curl -s -H "Authorization: Bearer $T" https://api.github.com/user | python -c "import sys,json; print(json.load(sys.stdin).get('login'))")"
       - name: Check HF_TOKEN and HF_DATASET_REPO can reach the dataset
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
