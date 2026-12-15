@@ -61,3 +61,10 @@ From `transform/`: `dbt seed`, `dbt run`, `dbt test`, each with `--profiles-dir 
 ## Packages that cannot be loaded
 
 Packages whose GitHub repo answers 404 are listed in `config/unmapped.csv` with the reason. They stay in the tracked set and show as `unmapped`. To fix one, add a row to `config/repo_overrides.csv` with the correct repo.
+
+## Dataset storage and the weekly squash
+
+Hugging Face counts every old copy of every file in the commit history as private storage, and the refresh rewrites event files all day. On 10 December the dataset (1.4 GB of current files, 5,013 commits) had used 99.94 GB and hit the 100 GB limit: saves failed with `403 Private storage limit reached` and about half of the refresh runs failed for five days. Squashing the history (once, on 15 December) brought it back to 1.39 GB within minutes, with every file unchanged.
+
+`ops/squash_history.py` does this safely: it lists all files before and after and fails if one is missing. The `squash-history` workflow runs it every Sunday at 03:17 UTC and squashes only if the history has 300 or more commits or storage is above 20 GB. Squashing cannot be undone, so older versions of a file are gone; nothing in the pipeline reads them. A refresh that runs during the squash may fail once and the next run recovers. To check the size: `python ops/squash_history.py --dry-run`.
+
