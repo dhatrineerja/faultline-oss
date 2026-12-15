@@ -45,3 +45,7 @@ A claim is PASS only when the measured number meets its rule. PENDING means the 
 
 - **Failure alerts:** the heartbeat ping is verified. A deliberately broken run that sends an alert, with the site keeping the last good data, has not been done.
 - **Mobile load time:** page sizes are measured (the home page is about 196 KB); it has not been timed on a phone.
+
+## Alert test
+
+On 15 December 2026 at 18:47 UTC the owner started the `alert-test` workflow, which fails on purpose. The run went red and GitHub's failed-workflow email arrived in the owner's inbox. A real failure at 18:14 UTC (a data test failed while the re-read was still running) also stopped the site build, so the last good data stayed in place. The healthchecks.io heartbeat is a separate path and was not triggered.
