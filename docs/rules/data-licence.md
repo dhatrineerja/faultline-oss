@@ -6,7 +6,7 @@ Decided 2 November 2026. This is a project decision based on the upstream terms 
 
 | What | Licence or rule |
 | --- | --- |
-| Code | Apache-2.0 (see [LICENSE](../LICENSE)) |
+| Code | Apache-2.0 (see [LICENSE](../../LICENSE)) |
 | Published dataset: package-level scores, component values, formula versions, advisory counts | CC BY 4.0, with the attribution notice below |
 | Raw lake: GitHub events, pull requests, issues and commits, which contain GitHub usernames | Not published. The Hugging Face dataset that holds it stays private |
 

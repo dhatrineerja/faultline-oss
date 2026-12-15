@@ -4,7 +4,7 @@ title: How the score works
 
 # How the score works
 
-Formula version **v1**. The rules were written down before any data was looked at and are kept in the project repository: `docs/definitions.md` and `config/score_v1.toml`.
+Formula version **v1**. The rules were written down before any data was looked at and are kept in the project repository: `docs/rules/definitions.md` and `config/score_v1.toml`.
 
 ## Measures
 

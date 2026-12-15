@@ -4,11 +4,10 @@
 | --- | --- |
 | **Project** | Faultline (open-source package health and supply-chain risk) |
 | **Author and owner** | Dhatri Neerja |
-| **Version** | 1.1 |
 | **Date** | 2 November 2026 |
 | **Status** | Stage 0 done. Stage 1 built and loaded (Events API job on a 30-minute schedule, 6-month backfill and PyPI history uploaded); its 7-day run checkpoint is in progress. Stage 2 built (dbt models, 33 tests, score v1); every mapped package has a score (1,996 of 1,996, against the 95% target; 807 scores are labelled low confidence). Stage 3 started: an incremental refresh (events say which repos changed; GraphQL reads only those) keeps all six components current, and `as_of` moved from 1 to 8 November; the catch-up read 1,163 repos with no repo cut short, and PyPI history was reloaded. Dashboard, deploy and alert test are next. |
 
-Stages 1 and 2 are built; everything from Stage 3 onward is still a plan. Costs, limits and timelines for stages not yet built are planning estimates, and the items in [section 17](#17-open-items) must be confirmed before they are relied on. Version 1.1 changed the data sources after GH Archive was measured and found incomplete (see sections 9 and 14).
+Stages 1 and 2 are built; everything from Stage 3 onward is still a plan. Costs, limits and timelines for stages not yet built are planning estimates, and the items in [section 17](#17-open-items) must be confirmed before they are relied on. GH Archive is not used for live data because it was measured and found incomplete (see sections 9 and 14).
 
 ## Contents
 
@@ -123,7 +122,7 @@ The table below is from a preliminary survey. Each tool's current features must 
 
 ### 7.1 Health tracking
 
-The health score combines eight components. Each is converted to a 0 to 100 percentile within the tracked set, then combined by weight. Weights are a version 1 starting point, may be tuned only on the training window of the backtest, and any change creates a new formula version. The machine-readable formula is in [config/score_v1.toml](config/score_v1.toml), and measurement rules are in [docs/definitions.md](docs/definitions.md).
+The health score combines eight components. Each is converted to a 0 to 100 percentile within the tracked set, then combined by weight. Weights are a version 1 starting point, may be tuned only on the training window of the backtest, and any change creates a new formula version. The machine-readable formula is in [config/score_v1.toml](config/score_v1.toml), and measurement rules are in [docs/rules/definitions.md](docs/rules/definitions.md).
 
 | Component | Definition (90-day window unless stated) | Start weight |
 | --- | --- | --- |
@@ -168,7 +167,7 @@ Explanations are built from templates filled with score components, not from a l
 
 ## 8. Technology stack
 
-Every choice runs on a free tier and has a named alternative for larger scale. Limits are planning figures to confirm in each provider's dashboard; [docs/free-tier-limits.md](docs/free-tier-limits.md) tracks that check.
+Every choice runs on a free tier and has a named alternative for larger scale. Limits are planning figures to confirm in each provider's dashboard; [docs/rules/free-tier-limits.md](docs/rules/free-tier-limits.md) tracks that check.
 
 | Layer | Choice | Rationale | Alternative at scale | Limit to plan for |
 | --- | --- | --- | --- | --- |
@@ -256,7 +255,7 @@ Work proceeds through eight stages, and a stage starts only when the previous ch
 | Stage | Build | Checkpoint to pass | Est. weeks |
 | --- | --- | --- | --- |
 | 0. Setup and definitions | Package list (about 2,000), repository mapping, metric definitions, "abandoned" definition, accounts and limits | Definitions committed before any data is examined; every free-tier limit confirmed in each dashboard | 1 |
-| 1. Ingestion pipeline | Events API job with ETags, a one-time REST or GraphQL backfill of the last 6 months of pull requests, issues, commits and releases for tracked repositories, early filtering, Parquet lake | The first full load completes across the rate limit; the 6-month backfill covers at least 95% of tracked repositories, with its call count measured and logged; 7 straight days of runs, measured by `ops/check_stage1.py` and logged in [docs/stage-1-checkpoint.md](docs/stage-1-checkpoint.md); re-running gives identical row counts; unchanged repositories cost no rate limit; raw files deleted | 1 to 2 |
+| 1. Ingestion pipeline | Events API job with ETags, a one-time REST or GraphQL backfill of the last 6 months of pull requests, issues, commits and releases for tracked repositories, early filtering, Parquet lake | The first full load completes across the rate limit; the 6-month backfill covers at least 95% of tracked repositories, with its call count measured and logged; 7 straight days of runs, measured by `ops/check_stage1.py` and logged in [docs/evidence/stage-1-checkpoint.md](docs/evidence/stage-1-checkpoint.md); re-running gives identical row counts; unchanged repositories cost no rate limit; raw files deleted | 1 to 2 |
 | 2. Models and score v1 | PyPI release history load, dbt staging, intermediate and marts, tests, health score v1 with formula version | All dbt tests pass; score present for 95%+ of mapped packages; spot-check of 10 known packages looks sensible | 1 to 2 |
 | 3. Dashboard, live refresh, alerts (MVP) | Evidence site on Vercel, 30-minute job, failure alerts | Public URL; last-updated time shown; a deliberately broken run sends an alert and the site keeps the last good data | 1 |
 | 4. Knowledge graph (required) | deps.dev and OSV loads, Neo4j model, NetworkX PageRank and dependency risk | Transitive risk and blast-radius queries return for every tracked package; node and edge counts under 80% of the cap | 2 |
@@ -349,14 +348,14 @@ The backtest tests whether the score would have warned about packages that were 
 ### 16.3 Terms and licensing
 
 - **Terms of use.** The project follows GitHub's API terms and rate limits, and the terms of PyPI, deps.dev and OSV. Every data source is credited on the site.
-- **Licensing.** Code is published under Apache-2.0 (chosen 1 November 2026). Published package-level scores go under CC BY 4.0, with an attribution notice for GitHub, PyPI, deps.dev and OSV; the reasoning and the upstream terms are in [docs/data-licence.md](docs/data-licence.md). The raw lake contains GitHub usernames and is never published: the Hugging Face dataset that holds it stays private, and a separate public dataset carries only the derived package-level tables. Until that dataset exists nothing is published.
+- **Licensing.** Code is published under Apache-2.0 (chosen 1 November 2026). Published package-level scores go under CC BY 4.0, with an attribution notice for GitHub, PyPI, deps.dev and OSV; the reasoning and the upstream terms are in [docs/rules/data-licence.md](docs/rules/data-licence.md). The raw lake contains GitHub usernames and is never published: the Hugging Face dataset that holds it stays private, and a separate public dataset carries only the derived package-level tables. Until that dataset exists nothing is published.
 
 ## 17. Open items
 
 | Item | Needed by |
 | --- | --- |
-| Lock the definitions and the package selection rule in [docs/definitions.md](docs/definitions.md) | Stage 0 |
-| Confirm all free-tier limits, including Neon storage, in [docs/free-tier-limits.md](docs/free-tier-limits.md) | Stage 0 |
+| Lock the definitions and the package selection rule in [docs/rules/definitions.md](docs/rules/definitions.md) | Stage 0 |
+| Confirm all free-tier limits, including Neon storage, in [docs/rules/free-tier-limits.md](docs/rules/free-tier-limits.md) | Stage 0 |
 | Confirm GitHub API rate limits and choose the refresh strategy | Stage 3 |
 | Confirm the deps.dev load stays gentle (paced requests, cached results, slow down on rate-limit responses); email them only if blocked or if the tracked set grows far larger | Stage 4 |
 | Phone alerts for failed or missing runs (Slack, Discord or Telegram message, or the healthchecks.io app). Email alerts are live; this adds a push to the phone and needs a webhook URL or app set up by the owner | After Stage 3 |
@@ -364,7 +363,7 @@ The backtest tests whether the score would have warned about packages that were 
 | Verify the current status of SBOM rules and the EU Cyber Resilience Act before quoting them | Stage 7 |
 | Measure the GraphQL history cost for one backtest cutoff (the 6-month load took about 11,000 points, so nine cutoffs may need about 40,000 to 50,000, or 9 to 10 hourly allowances), and decide how to fetch by date range without exceeding the page caps | Before Stage 6 |
 | Find historical download counts to rebuild the tracked set at each cutoff (see definitions.md): the free rankings are current-only, so this likely needs the public PyPI downloads dataset on Google BigQuery, which needs a Google account and careful query sizing | Before Stage 6 |
-| Before publishing: create a separate public dataset for the derived tables (the raw lake stays private); add the licence and attribution notice from [docs/data-licence.md](docs/data-licence.md) to the dataset card and the README | Before the derived dataset or the dashboard goes public (at the latest the end of Stage 3) |
+| Before publishing: create a separate public dataset for the derived tables (the raw lake stays private); add the licence and attribution notice from [docs/rules/data-licence.md](docs/rules/data-licence.md) to the dataset card and the README | Before the derived dataset or the dashboard goes public (at the latest the end of Stage 3) |
 | Pick a distinct GitHub repository name, such as `faultline-oss`, because a small CLI tool already uses the name, and check domains | Before the repository becomes public |
 
 ## 18. References

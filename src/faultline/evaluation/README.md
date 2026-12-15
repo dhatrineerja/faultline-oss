@@ -1,6 +1,6 @@
 # Evaluation
 
-The backtest turns Faultline from a dashboard into evidence. Its rules are locked in [docs/definitions.md](../../../docs/definitions.md).
+The backtest turns Faultline from a dashboard into evidence. Its rules are locked in [docs/rules/definitions.md](../../../docs/rules/definitions.md).
 
 **Built in:** Stage 6.
 

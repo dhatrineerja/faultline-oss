@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Faultline Pitch Report</title>
+<title>Faultline Pitch Report v2</title>
 <meta name="author" content="Dhatri Neerja">
 <style>
 @page { size: 1280px 720px; margin: 0; }
@@ -55,11 +55,13 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
 .rm .tr i.g { background: var(--fault); }
 
 /* notes */
-.notes { columns: 2; column-gap: 40px; font-size: 15.4px; line-height: 1.36; }
-.notes div { break-inside: avoid; margin-bottom: 10px; }
+.notes { columns: 2; column-gap: 40px; font-size: 14.3px; line-height: 1.3; }
+.notes div { break-inside: avoid; margin-bottom: 8px; }
 .notes b { display: block; font-weight: 600; font-size: 15px; }
 .qa td, .qa th { font-size: 16px; padding-top: 7px; padding-bottom: 7px; }
 .t18 td, .t18 th { font-size: 18px; padding-top: 9px; padding-bottom: 9px; }
+.rm .nm em { display: block; font-style: normal; font-weight: 400; font-size: 14px; color: var(--mute); }
+.chg td, .chg th { font-size: 16.5px; padding-top: 8px; padding-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -74,8 +76,8 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
   <div class="in">
     <p class="brand">Faultline</p>
     <p class="sub">Find the hidden risk in open-source dependencies before something breaks.</p>
-    <p class="meta">Project pitch report &nbsp;|&nbsp; Dhatri Neerja &nbsp;|&nbsp; 1 November 2026</p>
-    <p class="meta">Status: plan complete, build starting at Stage 0</p>
+    <p class="meta">Project pitch report, version 2 &nbsp;|&nbsp; Dhatri Neerja &nbsp;|&nbsp; 9 November 2026</p>
+    <p class="meta">Status: Stages 0 to 2 built, Stage 3 (the live dashboard) is next</p>
   </div>
 </section>
 
@@ -132,9 +134,9 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
     <div class="card"><h3>Track</h3><p><b>Is this package healthy?</b></p><p style="margin-top:8px">Eight activity and risk signals become one transparent score, with trends and early decline flags.</p></div>
     <div class="card"><h3>Map</h3><p><b>Where does risk hide?</b></p><p style="margin-top:8px">A knowledge graph shows transitive risk, maintainer concentration, blast radius and licence conflicts.</p></div>
     <div class="card"><h3>Recommend</h3><p><b>What should I use?</b></p><p style="margin-top:8px">Describe a need and get a ranked pick, with every reason traced to the score.</p></div>
-    <div class="card" style="background:var(--faultsoft)"><h3>Prove</h3><p><b>Does the score work?</b></p><p style="margin-top:8px">A published backtest against stars, commit recency and OpenSSF Scorecard.</p></div>
+    <div class="card" style="background:var(--faultsoft)"><h3>Prove</h3><p><b>Does the score work?</b></p><p style="margin-top:8px">A published backtest against stars, commit recency, release recency and OpenSSF Scorecard.</p></div>
   </div>
-  <p class="call">Version 1: about 2,000 PyPI packages, refreshed about every 30 minutes, planned at $0 running cost on free tiers.</p>
+  <p class="call">Version 1: 2,000 PyPI packages tracked and 1,996 scored today, a refresh planned every 30 minutes, and $0 running cost so far on free tiers.</p>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>5</span></div>
 </section>
 
@@ -202,11 +204,11 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
     <div>
       <p style="font-size:19px"><b>Percentile-based.</b> Each signal becomes a 0 to 100 percentile within the tracked set, then combines by weight.</p>
       <p style="font-size:19px"><b>Not circular.</b> Dependency risk uses each dependency's own health, without its dependency term.</p>
-      <p style="font-size:19px"><b>Versioned.</b> Every score row stores its formula version, so results can be reproduced.</p>
-      <p style="font-size:19px"><b>Disciplined.</b> Weights are starting values, tuned only on the backtest's training window.</p>
+      <p style="font-size:19px"><b>Versioned and honest.</b> Every score row stores its formula version and a confidence label, normal or low, by how many signals it rests on.</p>
+      <p style="font-size:19px"><b>Disciplined.</b> The weights have not changed since the first commit. Moving any of them by up to 30% barely moves the ranking (rank correlation 0.99 or higher).</p>
     </div>
   </div>
-  <div class="src">Start weights for formula v1; they sum to 100%.</div>
+  <div class="src">Formula v1 weights. Dependency risk and open vulnerabilities arrive in Stage 4; until then the other weights are rescaled to 100%.</div>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>7</span></div>
 </section>
 
@@ -241,7 +243,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
     </g>
     <!-- sources -->
     <g fill="#F1EEE6"><rect x="120" y="4" width="136" height="46" rx="5"/><rect x="264" y="4" width="136" height="46" rx="5"/><rect x="408" y="4" width="136" height="46" rx="5"/><rect x="552" y="4" width="136" height="46" rx="5"/><rect x="696" y="4" width="136" height="46" rx="5"/><rect x="840" y="4" width="136" height="46" rx="5"/></g>
-    <g font-size="15.5" text-anchor="middle" fill="#17212B"><text x="188" y="32">GH Archive</text><text x="332" y="32">Events API</text><text x="476" y="32">GitHub API</text><text x="620" y="32">PyPI</text><text x="764" y="32">deps.dev</text><text x="908" y="32">OSV</text></g>
+    <g font-size="15.5" text-anchor="middle" fill="#17212B"><text x="188" y="32">GraphQL history</text><text x="332" y="32">Events API</text><text x="476" y="32">GitHub REST</text><text x="620" y="32">PyPI</text><text x="764" y="32">deps.dev</text><text x="908" y="32">OSV</text></g>
     <!-- ingestion -->
     <rect x="120" y="92" width="856" height="46" rx="5" fill="#F1EEE6"/>
     <text x="548" y="121" font-size="16.5" text-anchor="middle" fill="#17212B">GitHub Actions on three schedules: every 30 minutes, daily, weekly</text>
@@ -269,6 +271,8 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
     <rect x="1000" y="4" width="152" height="486" rx="5" fill="#F1EEE6"/>
     <text x="1076" y="218" font-size="16" font-weight="600" text-anchor="middle" fill="#17212B">8 Operations</text>
     <g font-size="15" text-anchor="middle" fill="#17212B"><text x="1076" y="246">Alerts</text><text x="1076" y="268">Secrets</text><text x="1076" y="290">CI tests</text><text x="1076" y="312">Runbook</text></g>
+    <text x="1076" y="372" font-size="15" font-weight="600" text-anchor="middle" fill="#1E6F73">Built so far</text>
+    <g font-size="14" text-anchor="middle" fill="#17212B"><text x="1076" y="396">Layers 1 to 3</text><text x="1076" y="416">dbt models and</text><text x="1076" y="436">score in layer 4</text></g>
   </svg>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>9</span></div>
 </section>
@@ -279,7 +283,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
   <h1>Every choice is deliberate, free today, and has a named path to larger scale</h1>
   <table style="margin-bottom:18px">
     <tr><th style="width:17%">Layer</th><th style="width:27%">Choice</th><th style="width:35%">Why</th><th>At larger scale</th></tr>
-    <tr><td>Orchestration</td><td>GitHub Actions cron</td><td>No server to run</td><td>Airflow or Dagster</td></tr>
+    <tr><td>Orchestration</td><td>GitHub Actions cron</td><td>No server to run, but it starts late</td><td>Airflow or Dagster</td></tr>
     <tr><td>Processing</td><td>DuckDB + dbt</td><td>Filtered data fits on one machine</td><td>Warehouse or Spark</td></tr>
     <tr><td>Lake</td><td>Parquet on Hugging Face</td><td>Permanent, columnar, versioned</td><td>Object storage + Iceberg</td></tr>
     <tr><td>Graph</td><td>Neo4j AuraDB Free</td><td>Readable multi-hop path queries</td><td>Paid Neo4j or Memgraph</td></tr>
@@ -288,7 +292,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
   </table>
   <div class="grid2">
     <p class="call" style="font-size:20px"><b>Why batch, not Kafka?</b> Package health moves over days and weeks, so a 30-minute refresh supports the same decisions with no always-on server.</p>
-    <p class="call" style="font-size:20px"><b>Safe re-runs.</b> The daily GH Archive run overwrites the 30-minute numbers by date and hour, so data is corrected and never double-counted.</p>
+    <p class="call" style="font-size:20px"><b>Safe re-runs.</b> Events merge by id into date-hour partitions, and a repository's saved position moves only after its data is stored, so a retry never double-counts or skips.</p>
   </div>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>10</span></div>
 </section>
@@ -312,7 +316,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
     </svg>
     <div>
       <p style="font-size:19px;margin-bottom:6px"><b>Compared against</b></p>
-      <p style="font-size:18px;margin-bottom:14px">Stars alone, last-commit recency alone, OpenSSF Scorecard</p>
+      <p style="font-size:18px;margin-bottom:14px">Stars alone, last-commit recency alone, release recency alone, OpenSSF Scorecard</p>
       <p style="font-size:19px;margin-bottom:6px"><b>Reported</b></p>
       <p style="font-size:18px;margin-bottom:14px">Precision and recall, precision at the bottom 5% of scores, PR-AUC, and lead time in months</p>
       <p style="font-size:19px;margin-bottom:6px"><b>Graph test</b></p>
@@ -321,24 +325,24 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
       <p style="font-size:18px">"Abandoned" is defined and committed before any data is examined</p>
     </div>
   </div>
-  <div class="src"><b style="color:var(--fault)">No results yet.</b> The hypothesis is that the combined score beats each baseline; Stage 6 will confirm or reject it, and misses will be published.</div>
+  <div class="src"><b style="color:var(--fault)">No backtest results yet, and one early warning.</b> On a rough stand-in for abandonment (49 archived or Inactive packages), last commit alone caught more than the score's bottom 5% (19 against 15). Stage 6 decides; misses will be published.</div>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>11</span></div>
 </section>
 
 <!-- 12 -->
 <section class="s" style="padding-top:34px">
   <p class="eyebrow">The roadmap</p>
-  <h1 style="margin-bottom:10px">Eight gated stages in about 13 weeks, with a live MVP around week 6</h1>
+  <h1 style="margin-bottom:10px">Stages 0 to 2 are built, and Stage 3, the live MVP, is next</h1>
   <div class="rm">
     <div class="h">Stage</div><div class="h">Week 0 to 13 (upper estimate)</div><div class="h">Gate to pass</div>
-    <div class="nm">0 Setup and definitions</div><div class="tr"><i style="left:0;width:7.7%"></i></div><div>Definitions committed before data is examined; limits confirmed</div>
-    <div class="nm">1 Daily pipeline</div><div class="tr"><i style="left:7.7%;width:15.4%"></i></div><div>7 straight days loaded; re-runs give identical row counts</div>
-    <div class="nm">2 Models and score v1</div><div class="tr"><i style="left:23.1%;width:15.4%"></i></div><div>All dbt tests pass; 95%+ of mapped packages scored</div>
-    <div class="nm">3 Dashboard and alerts (MVP)</div><div class="tr"><i class="m" style="left:38.5%;width:7.7%"></i></div><div>Public URL; a broken run alerts and the site keeps last good data</div>
-    <div class="nm">4 Knowledge graph</div><div class="tr"><i class="g" style="left:46.2%;width:15.4%"></i></div><div>Risk queries work for every package; under 80% of the graph cap</div>
-    <div class="nm">5 Search, recommendation</div><div class="tr"><i class="g" style="left:61.6%;width:15.4%"></i></div><div>20 test queries give sensible top 3s, with traceable reasons</div>
-    <div class="nm">6 Backfill and backtest</div><div class="tr"><i class="g" style="left:77%;width:15.4%"></i></div><div>Results published for all baselines, with and without the graph</div>
-    <div class="nm">7 Launch and write-up</div><div class="tr"><i style="left:92.4%;width:7.6%"></i></div><div>A newcomer understands the project from the README in 5 minutes</div>
+    <div class="nm"><span>0 Setup and definitions<em>Done</em></span></div><div class="tr"><i style="left:0;width:7.7%"></i></div><div>Definitions committed before data is examined; limits confirmed</div>
+    <div class="nm"><span>1 Ingestion pipeline<em>Built; runs slower than planned</em></span></div><div class="tr"><i style="left:7.7%;width:15.4%"></i></div><div>7 days of runs passed, with caveats; re-runs give identical row counts</div>
+    <div class="nm"><span>2 Models and score v1<em>Built</em></span></div><div class="tr"><i style="left:23.1%;width:15.4%"></i></div><div>32 dbt tests pass; every mapped package scored (95% needed)</div>
+    <div class="nm"><span>3 Dashboard and alerts (MVP)<em>Next</em></span></div><div class="tr"><i class="m" style="left:38.5%;width:7.7%"></i></div><div>Public URL; a broken run alerts and the site keeps last good data</div>
+    <div class="nm"><span>4 Knowledge graph<em>Planned</em></span></div><div class="tr"><i class="g" style="left:46.2%;width:15.4%"></i></div><div>Risk queries work for every package; under 80% of the graph cap</div>
+    <div class="nm"><span>5 Search, recommendation<em>Planned</em></span></div><div class="tr"><i class="g" style="left:61.6%;width:15.4%"></i></div><div>20 test queries give sensible top 3s, with traceable reasons</div>
+    <div class="nm"><span>6 Backfill and backtest<em>Planned</em></span></div><div class="tr"><i class="g" style="left:77%;width:15.4%"></i></div><div>Results published for all baselines, with and without the graph</div>
+    <div class="nm"><span>7 Launch and write-up<em>Planned</em></span></div><div class="tr"><i style="left:92.4%;width:7.6%"></i></div><div>A newcomer understands the project from the README in 5 minutes</div>
   </div>
   <div class="src" style="bottom:40px">Grey: foundations. Teal: MVP. Red: the differentiators. Assumes 10 to 15 hours a week; estimates total 11 to 13 weeks.</div>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>12</span></div>
@@ -358,7 +362,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
     <tr><td>6</td><td>Type the PDF-library need into the API</td><td>A ranked pick, with reasons traced to the score</td><td>Stage 5</td></tr>
     <tr><td>7</td><td>Backtest results table</td><td>How the score did against the baselines, misses included</td><td>Stage 6</td></tr>
   </table>
-  <p class="call" style="margin-top:20px">Today's presentation walks through the design. The live demo follows as each stage ships.</p>
+  <p class="call" style="margin-top:20px">Today's presentation covers the design and what is built so far. The live demo follows as each stage ships.</p>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>13</span></div>
 </section>
 
@@ -367,12 +371,12 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
   <p class="eyebrow">Risks and responsibility</p>
   <h1>The main risks are known, and each one already has a mitigation in the plan</h1>
   <table class="t18" style="margin-bottom:20px">
-    <tr><th style="width:34%">Risk</th><th>Mitigation</th></tr>
-    <tr><td>GitHub rate limits: about 4,000 calls an hour against a 5,000 limit</td><td>ETags, GraphQL batching, or a 30-minute refresh for only the most active repositories</td></tr>
-    <tr><td>Incomplete PyPI-to-GitHub mapping</td><td>PyPI and deps.dev links, a manual override file, and a public "unmapped" report</td></tr>
+    <tr><th style="width:42%">Risk</th><th>Mitigation</th></tr>
+    <tr><td>The free scheduler runs late: about every 6 hours measured, not every 30 minutes, and busy repositories lost events between runs</td><td>Heartbeat and email alerts are live; a six-month backfill refills gaps; an outside trigger is the next fix</td></tr>
+    <tr><td>GitHub rate limits: a 5,000-call hourly allowance</td><td>ETags (an unchanged repository costs nothing) and batching; measured headroom never fell below 3,750</td></tr>
+    <tr><td>Incomplete PyPI-to-GitHub mapping</td><td>Override file and a public "unmapped" report: 4 of 2,000 repositories are not found, 1 more cannot be loaded</td></tr>
     <tr><td>Neo4j free-tier cap or idle pause</td><td>Stay under 80% of the cap; rebuild from the lake; Postgres as fallback</td></tr>
-    <tr><td>Late or disabled scheduled jobs</td><td>Show last-updated time and alert on staleness</td></tr>
-    <tr><td>A wrong or gamed score</td><td>Open components, an "insufficient data" state, published misses</td></tr>
+    <tr><td>A wrong or gamed score</td><td>Open components, "low confidence" labels, published misses; the early baseline warning is reported, not hidden</td></tr>
     <tr><td>Scope creep</td><td>Ship the MVP, then the graph, before anything new</td></tr>
   </table>
   <p class="call" style="font-size:20px"><b>Maintainers are people.</b> Concentration is shown as a property of a package, never a ranking of people, and public wording is "needs support", not "dying".</p>
@@ -384,15 +388,32 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
   <p class="eyebrow">Summary</p>
   <h1>Faultline turns a popularity contest into evidence about what is safe to depend on</h1>
   <div class="grid3" style="margin-bottom:24px">
-    <div class="card"><p class="big" style="color:var(--teal)">~2,000</p><p>PyPI packages in version 1</p></div>
-    <div class="card"><p class="big" style="color:var(--teal)">~30 min</p><p>planned refresh interval</p></div>
-    <div class="card"><p class="big" style="color:var(--teal)">$0</p><p>planned running cost on free tiers</p></div>
+    <div class="card"><p class="big" style="color:var(--teal)">1,996</p><p>packages scored, of 2,000 tracked</p></div>
+    <div class="card"><p class="big" style="color:var(--teal)">~6 h</p><p>measured refresh interval; 30 minutes planned</p></div>
+    <div class="card"><p class="big" style="color:var(--teal)">$0</p><p>running cost so far, all on free tiers</p></div>
   </div>
-  <p style="font-weight:600;font-size:23px;margin-bottom:10px">What happens next: Stage 0</p>
-  <p style="font-size:21px;margin-bottom:7px">1. Lock the "abandoned" definition and metric rules before examining any data.</p>
-  <p style="font-size:21px;margin-bottom:7px">2. Choose the 2,000 packages and map them to GitHub repositories.</p>
-  <p style="font-size:21px;margin-bottom:7px">3. Confirm every free-tier limit, and create the accounts.</p>
+  <p style="font-weight:600;font-size:23px;margin-bottom:10px">What happens next: Stage 3</p>
+  <p style="font-size:21px;margin-bottom:7px">1. Blend the 30-minute events into the scores, so the numbers actually move.</p>
+  <p style="font-size:21px;margin-bottom:7px">2. Build the dashboard and deploy it, with alerts and a deliberate-failure test.</p>
+  <p style="font-size:21px;margin-bottom:7px">3. Publish a separate derived dataset with its licence before anything goes public.</p>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>15</span></div>
+</section>
+
+<!-- 16 appendix -->
+<section class="s" style="padding-top:34px">
+  <p class="eyebrow">Appendix</p>
+  <h1 style="font-size:30px;margin-bottom:12px">What changed since the 1 November plan, and why</h1>
+  <table class="chg">
+    <tr><th style="width:15%">Area</th><th style="width:25%">Was</th><th style="width:30%">Now</th><th>Why</th></tr>
+    <tr><td>Event data</td><td>GH Archive, loaded daily</td><td>Events API every 30 minutes, plus a six-month GraphQL backfill</td><td>Measured: recent archive files held under 1% of events; one day was missing about half the pull requests</td></tr>
+    <tr><td>Score rules</td><td>Eight components, one minimum</td><td>Same weights; added a dormant status, a low-confidence label and minimum sample sizes</td><td>The data forced them: 448 inactive packages and 178 quiet ones would have been hidden</td></tr>
+    <tr><td>Busy repositories</td><td>One page cap for all</td><td>38 repositories fetched again at a higher cap; none cut short</td><td>pandas, torch and other big projects had no score</td></tr>
+    <tr><td>Backtest baselines</td><td>Three</td><td>Four: release recency added; last commit uses full history</td><td>The score's bottom 5% is largely a recency list</td></tr>
+    <tr><td>Alerts</td><td>Planned</td><td>Email and a heartbeat check are live; phone alerts later</td><td>The scheduler runs late, so silence must raise an alarm</td></tr>
+    <tr><td>Licence</td><td>To be chosen</td><td>Code Apache-2.0; published package data CC BY 4.0; the raw lake stays private</td><td>The raw lake holds GitHub usernames</td></tr>
+    <tr><td>Next step</td><td>Dashboard</td><td>First blend the 30-minute events into the scores</td><td>Scores come only from the November snapshot today</td></tr>
+  </table>
+  <div class="foot"><span>Faultline | Dhatri Neerja</span><span>16</span></div>
 </section>
 
 <!-- notes 1 -->
@@ -400,43 +421,57 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
   <p class="eyebrow">Speaker notes</p>
   <h1 style="font-size:28px;margin-bottom:14px">What to say on each slide (about 12 minutes in total)</h1>
   <div class="notes">
-    <div><b>1. Title (20 sec)</b>Say the name, then the one-line pitch. State up front that this is a plan and the build starts now.</div>
+    <div><b>1. Title (20 sec)</b>Say the name, then the one-line pitch. State that Stages 0 to 2 are built and that Stage 3 is next.</div>
     <div><b>2. The problem (1 min)</b>Open with: "How do you decide a library is safe? Most of us check the stars." Walk through the three incidents quickly. The point is the pattern, not the details.</div>
     <div><b>3. The need (40 sec)</b>Pick the group closest to your audience and speak to it directly. Mention regulation only as a tailwind.</div>
     <div><b>4. The gap (1 min)</b>Be fair to these tools, since they are good at what they do. Say "in our survey" when making the claim, and note the features will be re-checked.</div>
-    <div><b>5. The idea (40 sec)</b>Four verbs: track, map, recommend, prove. Stress that the fourth is the unusual one.</div>
-    <div><b>6. Core insight (1 min 15 sec)</b>This is the key slide, so slow down. Follow the chain left to right, land on Package D, and explain why risk 32 comes from three levels down. Make clear the example is invented.</div>
-    <div><b>7. The score (45 sec)</b>Do not read the bars. Point to the red one, say it is what others lack, then give the "versioned" line.</div>
+    <div><b>5. The idea (40 sec)</b>Four verbs: track, map, recommend, prove. Stress that the fourth is the unusual one. Say that 1,996 packages are scored today.</div>
+    <div><b>6. Core insight (1 min 15 sec)</b>This is the key slide, so slow down. Follow the chain left to right, land on Package D, and explain why risk 32 comes from three levels down. Make clear the example is invented and that the graph is built in Stage 4.</div>
+    <div><b>7. The score (45 sec)</b>Do not read the bars. Point to the red one, say it is what others lack, then give the "weights have not changed" line.</div>
     <div><b>8. Recommendation (45 sec)</b>Read the example need aloud. Explain that templates were chosen over an LLM because an explanation must not invent a reason.</div>
-    <div><b>9. Architecture (1 min 15 sec)</b>Read it top down. Three ideas: one lake as the truth, one copy per access pattern, and visitors only read copies.</div>
-    <div><b>10. Design choices (45 sec)</b>Show the thinking, not the logos. Pick one row, then the Kafka answer.</div>
-    <div><b>11. The proof (1 min 15 sec)</b>Say plainly that there are no results yet. Explain "tune early, report late", and why the definition is committed before looking at data.</div>
-    <div><b>12. Roadmap (45 sec)</b>Gates matter more than dates. Each stage has a pass test. Point out that the MVP comes first, then the differentiators.</div>
+    <div><b>9. Architecture (1 min 15 sec)</b>Read it top down. Three ideas: one lake as the truth, one copy per access pattern, and visitors only read copies. Say which layers exist today.</div>
+    <div><b>10. Design choices (45 sec)</b>Show the thinking, not the logos. Pick one row, then the Kafka answer. Admit that the free scheduler starts late.</div>
+    <div><b>11. The proof (1 min 15 sec)</b>Say plainly that there are no backtest results yet, and share the early warning: last commit alone beat the score on a rough test. Explain "tune early, report late", and why the definition is committed before looking at data.</div>
+    <div><b>12. Roadmap (45 sec)</b>Gates matter more than dates. Stages 0 to 2 are built; point out that the MVP comes next, then the differentiators.</div>
     <div><b>13. Demo points (45 sec)</b>Describe the story you will show. Do not imply any of it runs today.</div>
-    <div><b>14. Risks (45 sec)</b>Name the rate-limit risk first, because it is the most concrete. Close on the maintainers line, since it shows judgment.</div>
-    <div><b>15. Summary (30 sec)</b>Repeat the opening line about stars, give the three numbers as plans, and name Stage 0 as the next step.</div>
+    <div><b>14. Risks (45 sec)</b>Name the slow scheduler first, because it is measured and not guessed. Close on the maintainers line, since it shows judgment.</div>
+    <div><b>15. Summary (30 sec)</b>Repeat the opening line about stars, give the three numbers (two are measured), and name Stage 3 as the next step.</div>
+    <div><b>16. Appendix (as needed)</b>Use it only if the audience saw the 1 November version, or asks what changed.</div>
   </div>
-  <div class="foot"><span>Faultline | Dhatri Neerja</span><span>16</span></div>
+  <div class="foot"><span>Faultline | Dhatri Neerja</span><span>17</span></div>
 </section>
 
 <!-- notes 2 -->
 <section class="s" style="padding-top:36px">
   <p class="eyebrow">Speaker notes</p>
-  <h1 style="font-size:28px;margin-bottom:12px">Likely questions and short answers</h1>
+  <h1 style="font-size:28px;margin-bottom:12px">Likely questions and short answers (1 of 2)</h1>
   <table class="qa">
     <tr><th style="width:33%">Question</th><th>Answer</th></tr>
     <tr><td>Why three stores for 2,000 packages?</td><td>Access patterns need it, not scale. The cost is more moving parts, contained because the other stores are rebuildable copies of the lake.</td></tr>
     <tr><td>Why not stream with Kafka?</td><td>Health moves over days and weeks. A 30-minute batch supports the same decisions with no always-on server.</td></tr>
-    <tr><td>How do you handle late or duplicate data?</td><td>Writes replace a date-hour partition, and the daily run overwrites the 30-minute numbers. A retry replaces and never appends.</td></tr>
-    <tr><td>How do you know the data is right?</td><td>dbt tests on keys, nulls, values, row counts and freshness. A failed test stops the publish step.</td></tr>
-    <tr><td>How do you map a package to its repo?</td><td>PyPI project URLs and deps.dev links, plus a manual override file. Unmapped packages are reported, not dropped.</td></tr>
+    <tr><td>How do you handle late or duplicate data?</td><td>Events merge by id into date-hour partitions, and each repository's position advances only after its data is stored, so a retry never double-counts. If a gap opens, the six-month backfill refills it.</td></tr>
+    <tr><td>How do you know the data is right?</td><td>dbt tests (32 so far) on keys, nulls, ranges, uniqueness and freshness, plus a duplicate check on events. The publish step will stop on a failed test; that gate is built in Stage 3.</td></tr>
+    <tr><td>How do you map a package to its repo?</td><td>PyPI project URLs and deps.dev links, plus a manual override file. Unmapped packages are reported, not dropped: 4 of 2,000 today.</td></tr>
+    <tr><td>Why not use GH Archive?</td><td>We measured it. Recent hourly files held under 1% of the events the API shows, and one day was missing about half the pull requests. We dropped it and backfilled from GraphQL.</td></tr>
+  </table>
+  <div class="foot"><span>Faultline | Dhatri Neerja</span><span>18</span></div>
+</section>
+
+<!-- notes 3 -->
+<section class="s" style="padding-top:36px">
+  <p class="eyebrow">Speaker notes</p>
+  <h1 style="font-size:28px;margin-bottom:12px">Likely questions and short answers (2 of 2)</h1>
+  <table class="qa">
+    <tr><th style="width:33%">Question</th><th>Answer</th></tr>
+    <tr><td>Does the score beat simple baselines?</td><td>Unknown until Stage 6. An early check on a rough stand-in had last commit alone ahead of the score (19 against 15 of 49), so that comparison will be reported either way.</td></tr>
+    <tr><td>Is the refresh really every 30 minutes?</td><td>It is scheduled that way, but GitHub's free scheduler ran it about every 6 hours over the first week, with gaps up to 10 hours. A heartbeat check alerts on silence, and an outside trigger is the next fix.</td></tr>
     <tr><td>Why DuckDB and not Spark?</td><td>After early filtering the data fits on one machine, and the dbt SQL can move to a warehouse later.</td></tr>
     <tr><td>How does this scale?</td><td>Swap Actions for Airflow, the dataset for Iceberg, DuckDB for a warehouse, and Neo4j Free for paid. The layers stay the same.</td></tr>
     <tr><td>Why templates and not an LLM?</td><td>They are deterministic, testable and free, and every sentence traces to a score component.</td></tr>
     <tr><td>What if the API sleeps or Neo4j pauses?</td><td>The static dashboard is unaffected, the API cold-starts, and pipeline writes keep Neo4j active. The graph can be rebuilt from the lake.</td></tr>
     <tr><td>What if the backtest fails?</td><td>Then we publish that. A clear negative result is still useful, and the graph comparison shows what to change.</td></tr>
   </table>
-  <div class="foot"><span>Faultline | Dhatri Neerja</span><span>17</span></div>
+  <div class="foot"><span>Faultline | Dhatri Neerja</span><span>19</span></div>
 </section>
 
 </body>

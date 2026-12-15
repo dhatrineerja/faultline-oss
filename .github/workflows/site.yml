@@ -4,7 +4,7 @@ name: site
 # hour: only the refresh runs that start in the first half of the hour) or by hand.
 # Any failing step, including a failing dbt test, stops before the deploy, so the site keeps the
 # last good data. The Vercel step runs only when the repository variable PUBLISH_SITE is "true",
-# so nothing goes public until the owner has confirmed the data licence (docs/data-licence.md);
+# so nothing goes public until the owner has confirmed the data licence (docs/rules/data-licence.md);
 # without it the run still builds and tests everything. Needs the secrets of refresh.yml plus:
 #   VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_ID (the team or account id, passed as VERCEL_ORG_ID)
 on:

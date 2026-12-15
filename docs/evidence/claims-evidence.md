@@ -1,0 +1,47 @@
+# Claims and the evidence for them
+
+Each public claim about the pipeline, the exact rule that decides it, and the latest measurement. [ops/verify_claims.py](../../ops/verify_claims.py) measures all of them from live data (GitHub's run history, the saved run records in the private dataset, and CI), and the daily `claims-check` workflow runs it and fails if any claim fails.
+
+```text
+python ops/verify_claims.py                        # last 7 days (C1: last 24 hours)
+python ops/verify_claims.py --since 2026-11-09T19:10   # a fixed window
+```
+
+A claim is PASS only when the measured number meets its rule. PENDING means the time has not passed yet, not that it failed.
+
+| Claim | Rule |
+| --- | --- |
+| C1 Events load about every 30 minutes | In the last 24 hours, the longest gap between runs, and the time since the newest run started, are both under 45 minutes |
+| C2 No stretch over 6 hours without a good run, for 7 straight days | In the last 7 days, the longest gap is 6 hours or less |
+| C3 Scores follow the live data | The refresh has reached to within 60 minutes of now |
+| C4 Stays inside the free GraphQL allowance | Lowest headroom at least 1,500 points; no repo cut short |
+| C5 The newest commit passes CI | The CI run for the head commit succeeded |
+
+"About 30 minutes" is judged at 45: the trigger starts a run every 30 minutes and a run takes one to two minutes of event loading.
+
+## Latest measurement: 15 December 2026, 11:03 UTC
+
+| Claim | Result | Evidence |
+| --- | --- | --- |
+| C1 | **FAIL** | Last 24 hours: 16 good runs, median gap 1.50 h, longest 4.00 h |
+| C2 | **PASS** | 6.98 of 7 days measured; 209 of 347 runs succeeded; longest gap 5.00 h (limit 6 h) |
+| C3 | **PASS** | Refresh reached 10:16 UTC, 47 minutes before the check; 0 repos waiting |
+| C4 | **PASS** | Lowest headroom 3,455 points over 120 refresh runs; no repo cut short |
+| C5 | **PASS** | Commit 50c2b48: CI success |
+
+**Reading it.** C1 and the low success rate (209 of 347) come from a Hugging Face storage problem: from 10 December the private dataset reached its 100 GB limit and about half of the runs failed to save. Squashing the dataset history on 15 December brought it to 1.4 GB, and runs succeed again; C1 should return to PASS 24 hours after the last failure. A second problem, the events job stopping early on the GitHub rate limit since 11 December, is described in [stage-1-checkpoint.md](stage-1-checkpoint.md) and in the runbook. The 7-day week of 9 to 16 November, measured when the outside trigger was new, is also in the checkpoint document: 363 of 364 runs succeeded and the longest gap was 1.0 hour.
+
+## Tests
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Python tests | `python -m pytest -q` | 20 passed |
+| Lint | `ruff check src tests ops` | all checks passed |
+| Data tests (dbt) | `dbt test --profiles-dir .` in `transform/` | 32 passed, 0 warnings, 0 errors |
+| CI | `ci` workflow | success on every push to `main` |
+| Site build in CI | `site` workflow | builds the 2,000-package dashboard; publishing is off until `PUBLISH_SITE` is set |
+
+## Not covered by a test yet
+
+- **Failure alerts:** the heartbeat ping is verified. A deliberately broken run that sends an alert, with the site keeping the last good data, has not been done.
+- **Mobile load time:** page sizes are measured (the home page is about 196 KB); it has not been timed on a phone.

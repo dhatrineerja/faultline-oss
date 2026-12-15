@@ -1,7 +1,6 @@
 """Download the lake from the private Hugging Face dataset into data/lake (or --dir).
 
-Only the tables the score models read are fetched; run records, state files and the replaced
-merged_prs table are skipped. Files already present and unchanged are not downloaded again.
+Only the tables the score models read are fetched; run records and state files are skipped. Files already present and unchanged are not downloaded again.
 
 Run from the repository root:  .venv/Scripts/python ops/sync_lake.py
 """

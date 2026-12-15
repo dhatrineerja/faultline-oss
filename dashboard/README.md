@@ -19,6 +19,6 @@ cd dashboard; npm ci; npx evidence sources; npx evidence build
 
 The exported CSVs hold package-level values only: no usernames and no raw events. `.npmrc` sets `legacy-peer-deps` because Evidence 40 pins older peers than the current TypeScript.
 
-**Publishing:** [.github/workflows/site.yml](../.github/workflows/site.yml) runs after a good refresh (once an hour), runs the dbt tests, and stops before the deploy if any step fails. The Vercel step runs only when the repository variable `PUBLISH_SITE` is `true`. Set it after confirming the data licence in [docs/data-licence.md](../docs/data-licence.md). Secrets: `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_ID` (passed as `VERCEL_ORG_ID`).
+**Publishing:** [.github/workflows/site.yml](../.github/workflows/site.yml) runs after a good refresh (once an hour), runs the dbt tests, and stops before the deploy if any step fails. The Vercel step runs only when the repository variable `PUBLISH_SITE` is `true`. Set it after confirming the data licence in [docs/rules/data-licence.md](../docs/rules/data-licence.md). Secrets: `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_ID` (passed as `VERCEL_ORG_ID`).
 
 **Done when:** it rebuilds after each refresh, loads fast on mobile, and shows the formula version.

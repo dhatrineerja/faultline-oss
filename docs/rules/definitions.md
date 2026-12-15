@@ -2,7 +2,7 @@
 
 **Status: decided and committed.** This is the main Stage 0 deliverable. The plan requires these to be committed before any data is looked at, so the git history proves they were not fitted to results. Change them afterwards only with a new formula version and a note in the changelog below.
 
-Values come from [PLAN.md](../PLAN.md). Decisions made on 2026-11-01 are filled in below.
+Values come from [PLAN.md](../../PLAN.md). Decisions made on 2026-11-01 are filled in below.
 
 ## Abandoned
 
@@ -22,7 +22,7 @@ Selection rule: at each date, rank PyPI packages that have a GitHub repository b
 
 ## Score components (formula v1)
 
-Weights live in [config/score_v1.toml](../config/score_v1.toml). Windows are 90 days unless stated. Each component becomes a 0 to 100 percentile within the tracked set.
+Weights live in [config/score_v1.toml](../../config/score_v1.toml). Windows are 90 days unless stated. Each component becomes a 0 to 100 percentile within the tracked set.
 
 | Component | Definition | Weight | Decision |
 | --- | --- | --- | --- |

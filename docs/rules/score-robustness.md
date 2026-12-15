@@ -34,7 +34,7 @@ A control run with nothing changed reproduced the baseline on all 1,996 rows.
 
 The bottom 5% is 99 packages. It was compared with the 99 worst packages under four single measures, using the 49 packages that are archived or marked Inactive as a rough stand-in for "abandoned". That stand-in describes today, not the future, and it favours recency measures: an archived repo has stopped committing by definition. So this shows how the lists differ, not whether the score predicts. Ties were broken at random, 200 times; the score's own count moves by one between runs.
 
-The last-commit row uses each repo's real last commit date, fetched once for all repos (`repo_meta` job). An earlier version of this table used only the six-month backfill, where 388 repos had no commit and tied; it wrongly made the score look better than last commit.
+The last-commit row uses each repo's real last commit date, fetched once for all repos (`repo_meta` job).
 
 | Warning list (99 packages) | Overlap with the score's list | Archived or Inactive caught (of 49) |
 | --- | --- | --- |
