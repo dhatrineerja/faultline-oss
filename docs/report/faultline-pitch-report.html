@@ -336,7 +336,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
   <div class="rm">
     <div class="h">Stage</div><div class="h">Week 0 to 13 (upper estimate)</div><div class="h">Gate to pass</div>
     <div class="nm"><span>0 Setup and definitions<em>Done</em></span></div><div class="tr"><i style="left:0;width:7.7%"></i></div><div>Definitions committed before data is examined; limits confirmed</div>
-    <div class="nm"><span>1 Ingestion pipeline<em>Built; 7-day check open</em></span></div><div class="tr"><i style="left:7.7%;width:15.4%"></i></div><div>7-day week measured (363 of 364 runs); one GitHub-side failure to rule on; re-runs give identical row counts</div>
+    <div class="nm"><span>1 Ingestion pipeline<em>Built; passes with one exception</em></span></div><div class="tr"><i style="left:7.7%;width:15.4%"></i></div><div>7-day week measured (363 of 364 runs); one GitHub-side failure ruled out as not ours; re-runs give identical row counts</div>
     <div class="nm"><span>2 Models and score v1<em>Built</em></span></div><div class="tr"><i style="left:23.1%;width:15.4%"></i></div><div>32 dbt tests pass; every mapped package scored (95% needed)</div>
     <div class="nm"><span>3 Dashboard and alerts (MVP)<em>Built; not published</em></span></div><div class="tr"><i class="m" style="left:38.5%;width:7.7%"></i></div><div>Built and tested in CI; public URL and the deliberate-failure alert test still to do</div>
     <div class="nm"><span>4 Knowledge graph<em>Planned</em></span></div><div class="tr"><i class="g" style="left:46.2%;width:15.4%"></i></div><div>Risk queries work for every package; under 80% of the graph cap</div>
@@ -393,9 +393,9 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
     <div class="card"><p class="big" style="color:var(--teal)">$0</p><p>running cost so far, all on free tiers</p></div>
   </div>
   <p style="font-weight:600;font-size:23px;margin-bottom:10px">What happens next</p>
-  <p style="font-size:21px;margin-bottom:7px">1. Fix the December rate-limit problem so events are complete again.</p>
+  <p style="font-size:21px;margin-bottom:7px">1. Finish the re-read after the December rate-limit problem so events are complete again.</p>
   <p style="font-size:21px;margin-bottom:7px">2. Publish the dashboard, and run the deliberate-failure alert test.</p>
-  <p style="font-size:21px;margin-bottom:7px">3. Publish a separate derived dataset with its licence before anything goes public.</p>
+  <p style="font-size:21px;margin-bottom:7px">3. Make the derived scores dataset (CC BY 4.0, already built) public, then publish the site.</p>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>15</span></div>
 </section>
 
@@ -452,7 +452,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
     <tr><td>Why three stores for 2,000 packages?</td><td>Access patterns need it, not scale. The cost is more moving parts, contained because the other stores are rebuildable copies of the lake.</td></tr>
     <tr><td>Why not stream with Kafka?</td><td>Health moves over days and weeks. A 30-minute batch supports the same decisions with no always-on server.</td></tr>
     <tr><td>How do you handle late or duplicate data?</td><td>Events merge by id into date-hour partitions, and each repository's position advances only after its data is stored, so a retry never double-counts. If a gap opens, the six-month backfill refills it.</td></tr>
-    <tr><td>How do you know the data is right?</td><td>dbt tests (32 so far) on keys, nulls, ranges, uniqueness and freshness, plus a duplicate check on events. The publish step will stop on a failed test; that gate is built in Stage 3.</td></tr>
+    <tr><td>How do you know the data is right?</td><td>dbt tests (32 so far) on keys, nulls, ranges, uniqueness and freshness, plus a duplicate check on events. The site build stops on a failed test, so a bad run never reaches the public site.</td></tr>
     <tr><td>How do you map a package to its repo?</td><td>PyPI project URLs and deps.dev links, plus a manual override file. Unmapped packages are reported, not dropped: 4 of 2,000 today.</td></tr>
     <tr><td>Why not use GH Archive?</td><td>We measured it. Recent hourly files held under 1% of the events the API shows, and one day was missing about half the pull requests. We dropped it and backfilled from GraphQL.</td></tr>
   </table>
