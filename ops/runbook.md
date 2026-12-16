@@ -51,7 +51,7 @@ After a backfill, `python -m faultline.ingestion.backfill --deepen --upload` fet
 
 ## Refreshing PyPI history
 
-`python -m faultline.ingestion.pypi_metadata` reloads every tracked package's releases and Inactive flag in about 35 seconds and replaces that day's snapshot. Run it before computing scores if the last snapshot is older than a week.
+`python -m faultline.ingestion.pypi_metadata` reloads every tracked package's releases and Inactive flag in about 35 seconds and replaces that day's snapshot. The `pypi-refresh` workflow does this every Saturday at 02:41 UTC; you can also start it from the Actions tab. If the data test `data_is_fresh` warns about the PyPI snapshot, the weekly run has not happened.
 
 ## Computing the scores
 

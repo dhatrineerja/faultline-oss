@@ -34,3 +34,7 @@ select
     first_comments,
     first_reviews
 from src
+-- Keep only repos that have a backfill record. A repo that the refresh can read but the backfill
+-- could not (config/unmapped.csv lists one) stays out until it is backfilled, so a pull request
+-- never points at a repo the repos table does not know.
+where tracked_repo in (select repo from {{ ref('stg_gh_repos') }})
