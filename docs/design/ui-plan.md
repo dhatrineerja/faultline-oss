@@ -93,7 +93,7 @@ Rules:
 
 ## 6. Pages and sections
 
-Site map: the landing page is the home page (`/`), reached by the Faultline logo, with no separate tab. Top bar, left to right: **Overview, Packages, Needs support, How it works, Data, Status.**
+Site map: the landing page is the home page (`/`), reached by the **Home** tab and the Faultline logo. Top bar, left to right: **Home, Overview, Packages, Needs support, How it works, Data, Status.**
 
 | Page | Purpose | Sections, top to bottom |
 | --- | --- | --- |

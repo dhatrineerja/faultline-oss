@@ -12,6 +12,7 @@
 	export let data;
 
 	const nav = [
+		{ href: '/', label: 'Home' },
 		{ href: '/overview/', label: 'Overview' },
 		{ href: '/packages/', label: 'Packages' },
 		{ href: '/needs-support/', label: 'Needs support' },
