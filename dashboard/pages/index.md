@@ -26,13 +26,13 @@ select package from faultline.scores order by package
     <h1>Find the weak link before something breaks.</h1>
     <p>Faultline watches <b><Value data={meta} column=packages /></b> widely used Python packages and shows which ones are quiet, stretched thin or resting on something fragile.</p>
     <form class="fl-search" on:submit|preventDefault={() => go(names)}>
-      <input list="fl-pkgs" bind:value={typed} on:change={() => go(names)} placeholder="Search a package, for example requests" aria-label="Search a package" />
+      <input list="fl-pkgs" bind:value={typed} on:change={() => go(names)} placeholder="Search a package" aria-label="Search a package" />
       <datalist id="fl-pkgs">{#each names as n}<option value={n.package}></option>{/each}</datalist>
       <button type="submit">Look up</button>
     </form>
     <div class="fl-btns">
       <a class="fl-btn" href="/needs-support/">See what needs support</a>
-      <a class="fl-btn alt" href="/packages/">Search a package</a>
+      <a class="fl-btn alt" href="/about/">How the score works</a>
     </div>
   </div>
   <div class="fl-art fl-reveal d2"><img src="/img/hero.svg" alt="A chain of packages where the last one has a crack" /></div>

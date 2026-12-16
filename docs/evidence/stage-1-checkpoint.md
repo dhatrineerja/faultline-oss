@@ -34,9 +34,9 @@ Window: 9 November 2026 19:10 UTC to 16 November 2026 19:10 UTC, with the refres
 | --- | --- |
 | 7 days elapsed | PASS |
 | No stretch over 6 hours without a successful run | PASS (longest 1.0 h) |
-| No duplicate event ids in the lake | PASS |
+| No duplicate event ids in the lake | PASS on the November data (1,927,539 events, all distinct). Measured on 16 December with the later data: 2,039,869 events, 2,039,868 distinct. The one repeated id (`23644365778`) is on two different events, a push to python-telegram-bot on 11 October and a pull request event on lancedb on 16 December, so it is an id collision and not a retry that stored an event twice |
 | No failed runs | **Exception accepted**: one run failed on 11 November at 20:30 UTC with `startup_failure`, meaning GitHub did not start the workflow, so none of the pipeline's steps ran |
-| Saved state covers every loadable repo (1,642) | **FAIL when measured on 15 December**: the state file listed 1,531 repos. This reflects the December problem described below, not the November week |
+| Saved state covers every loadable repo (1,642) | **PASS** when re-measured on 16 December after the re-read: 1,644 repos with saved state. On 15 December, in the middle of the December problem described below, it had listed 1,531 |
 
 ### Why an outside scheduler runs the refresh
 
