@@ -33,8 +33,46 @@ PUBLIC_COLUMNS = """
 """
 
 
+HISTORY_REL = "site/score_history.csv"
+
+
+def update_history(con, lake: Path, out: Path, sync: bool, upload: bool) -> int:
+    """Keep one score per package per as_of day, and give the site the whole history.
+
+    The history file lives in the private lake (site/score_history.csv) so it survives between
+    CI runs. Today's rows replace any earlier rows for the same as_of day. Returns the row count.
+    """
+    path = lake / HISTORY_REL
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if sync:
+        from faultline.lake.store import fetch
+
+        fetch(HISTORY_REL, lake)
+    new = "select package, cast(as_of as varchar) as as_of, round(score, 1) as score, status from health_score"
+    if path.exists():
+        sql = (
+            f"select * from read_csv('{path.as_posix()}', header=true, all_varchar=true) "
+            f"where as_of not in (select distinct cast(as_of as varchar) from health_score) "
+            f"union all by name select package, as_of, cast(score as varchar) as score, status from ({new})"
+        )
+    else:
+        sql = f"select package, as_of, cast(score as varchar) as score, status from ({new})"
+    tmp = path.with_suffix(".tmp")
+    con.execute(f"copy ({sql} order by as_of, package) to '{tmp.as_posix()}' (header, delimiter ',')")
+    tmp.replace(path)
+    (out / "score_history.csv").write_bytes(path.read_bytes())
+    rows = con.execute(f"select count(*) from read_csv('{path.as_posix()}', header=true)").fetchone()[0]
+    if upload:
+        from faultline.lake.store import upload_batch
+
+        upload_batch([(path, HISTORY_REL)], "Score history: add the newest day")
+    return rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sync-history", action="store_true", help="fetch the saved history first")
+    parser.add_argument("--upload-history", action="store_true", help="save the history back")
     parser.add_argument("--db", default=str(ROOT / "data" / "faultline.duckdb"))
     parser.add_argument("--out", default=str(ROOT / "dashboard" / "sources" / "faultline"))
     parser.add_argument("--lake", default=str(ROOT / "data" / "lake"))
@@ -48,6 +86,8 @@ def main() -> None:
         f"to '{(out / 'scores.csv').as_posix()}' (header, delimiter ',')"
     )
     lake = Path(args.lake)
+    history_rows = update_history(con, lake, out, args.sync_history, args.upload_history)
+    print(f"score history: {history_rows} rows")
     reach = con.execute(
         f"select max(reached_at) from read_parquet('{(lake / 'refresh_reach').as_posix()}/**/*.parquet')"
     ).fetchone()[0]

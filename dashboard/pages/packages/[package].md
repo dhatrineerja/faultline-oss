@@ -11,6 +11,13 @@ select * from faultline.scores where package = '${params.package}'
 select * from faultline.meta
 ```
 
+```sql history
+select cast(as_of as date) as as_of, cast(score as double) as score
+from faultline.score_history
+where package = '${params.package}'
+order by 1
+```
+
 ```sql parts
 select 'Maintainer activity' as measure, 'People who merged or released in 90 days' as what, maintainer_activity as value, pct_maintainer_activity as position from ${p}
 union all select 'Contributor retention', 'Share of earlier contributors still active', contributor_retention, pct_contributor_retention from ${p}
@@ -46,10 +53,16 @@ union all select 'Maintainer concentration', 'Fewest people behind half of recen
 
 ## Score over time
 
+{#if history.length > 1}
+<div class="fl-card fl-reveal">
+<LineChart data={history} x=as_of y=score yMin=0 yMax=100 yAxisTitle="Score" markers=true />
+</div>
+{:else}
 <div class="fl-card fl-reveal fl-trend">
   <svg viewBox="0 0 140 56" aria-hidden="true"><path d="M4 44 L36 38 L68 41 L100 26 L136 18" fill="none" stroke="#BCD1DE" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/><circle cx="136" cy="18" r="6" fill="#3F6E8C"/></svg>
   <div><h3>History starts here</h3><p class="fl-note">Scores are saved at each build from now on, so a trend line appears once there are two or more dates. Older history comes with the Stage 6 backfill.</p></div>
 </div>
+{/if}
 
 ## What the score is made of
 
