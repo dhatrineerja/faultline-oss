@@ -44,6 +44,13 @@ union all select 'Maintainer concentration', 'Fewest people behind half of recen
   </div>
 </div>
 
+## Score over time
+
+<div class="fl-card fl-reveal fl-trend">
+  <svg viewBox="0 0 140 56" aria-hidden="true"><path d="M4 44 L36 38 L68 41 L100 26 L136 18" fill="none" stroke="#BCD1DE" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/><circle cx="136" cy="18" r="6" fill="#3F6E8C"/></svg>
+  <div><h3>History starts here</h3><p class="fl-note">Scores are saved at each build from now on, so a trend line appears once there are two or more dates. Older history comes with the Stage 6 backfill.</p></div>
+</div>
+
 ## What the score is made of
 
 <div class="fl-grid three fl-reveal">

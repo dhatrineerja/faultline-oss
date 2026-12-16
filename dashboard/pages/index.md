@@ -3,8 +3,21 @@ title: Faultline
 hide_title: true
 ---
 
+<script>
+  import { goto } from '$app/navigation';
+  let typed = '';
+  function go(names) {
+    const hit = names.find((n) => n.package === typed.trim());
+    if (hit) goto('/packages/' + hit.package + '/');
+  }
+</script>
+
 ```sql meta
 select * from faultline.meta
+```
+
+```sql names
+select package from faultline.scores order by package
 ```
 
 <section class="fl-landing-hero">
@@ -12,6 +25,11 @@ select * from faultline.meta
     <p class="num" style="font-family:var(--fl-head);font-weight:500;letter-spacing:.09em;text-transform:uppercase;font-size:14px;color:var(--fl-muted)">Open-source package health</p>
     <h1>Find the weak link before something breaks.</h1>
     <p>Faultline watches <b><Value data={meta} column=packages /></b> widely used Python packages and shows which ones are quiet, stretched thin or resting on something fragile.</p>
+    <form class="fl-search" on:submit|preventDefault={() => go(names)}>
+      <input list="fl-pkgs" bind:value={typed} on:change={() => go(names)} placeholder="Search a package, for example requests" aria-label="Search a package" />
+      <datalist id="fl-pkgs">{#each names as n}<option value={n.package}></option>{/each}</datalist>
+      <button type="submit">Look up</button>
+    </form>
     <div class="fl-btns">
       <a class="fl-btn" href="/needs-support/">See what needs support</a>
       <a class="fl-btn alt" href="/packages/">Search a package</a>

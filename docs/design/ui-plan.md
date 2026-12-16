@@ -93,11 +93,12 @@ Rules:
 
 ## 6. Pages and sections
 
-Site map (top bar, left to right): **Overview, Packages, Needs support, How it works, Data, Status.**
+Site map: the landing page is the home page (`/`), reached by the Faultline logo, with no separate tab. Top bar, left to right: **Overview, Packages, Needs support, How it works, Data, Status.**
 
 | Page | Purpose | Sections, top to bottom |
 | --- | --- | --- |
-| **Overview** `/` | Answer "what is this and is it fresh" in 10 seconds | 1. Hero band: one-sentence pitch and a search box. 2. Four stat cards: packages tracked, scored, dormant, scores as of. 3. "Needs support" teaser: five lowest scores as cards. 4. Score distribution chart. 5. Short "how to read a score" callout with a link to How it works |
+| **Home (landing story)** `/` | Introduce Faultline with a scroll story: hero with search, then four chapters and a closing call to action |
+| **Overview** `/overview/` | Answer "what is this and is it fresh" in 10 seconds | 1. Hero band: one-sentence pitch and a search box. 2. Four stat cards: packages tracked, scored, dormant, scores as of. 3. "Needs support" teaser: five lowest scores as cards. 4. Score distribution chart. 5. Short "how to read a score" callout with a link to How it works |
 | **Packages** `/packages` | Find any package | Search and filters (status, confidence), one table, sortable; each row links to the package page |
 | **Package** `/packages/<name>` | Everything about one package | 1. Header: name, repo link, tags. 2. Score card (large number, scale marker, confidence, as of). 3. Six component cards in a grid (value, 0 to 100 position, one-line meaning). 4. Flags card (archived, inactive). 5. Callout: what this score does and does not mean. 6. Data and formula version footnote |
 | **Needs support** `/needs-support` | The list people come for | Callout explaining the wording; table of the lowest scores with flags; filter by confidence. Wording stays "low recent activity" or "needs support", never about people |

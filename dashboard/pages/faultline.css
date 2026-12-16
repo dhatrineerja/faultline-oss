@@ -469,3 +469,51 @@ input:focus-visible {
 .fl-main table td {
 	text-align: left;
 }
+
+/* hero search */
+.fl-search {
+	display: flex;
+	gap: 8px;
+	margin-top: 22px;
+	max-width: 520px;
+}
+.fl-search input {
+	flex: 1;
+	min-width: 0;
+	font-family: var(--fl-body);
+	font-size: 16px;
+	color: var(--fl-ink);
+	background: var(--fl-panel);
+	border: 2px solid var(--fl-line);
+	border-radius: 999px;
+	padding: 12px 20px;
+}
+.fl-search input:focus {
+	border-color: var(--fl-walnut);
+	outline: none;
+}
+.fl-search button {
+	font-family: var(--fl-head);
+	font-weight: 500;
+	font-size: 15px;
+	border: 0;
+	border-radius: 999px;
+	padding: 12px 22px;
+	background: var(--fl-walnut);
+	color: var(--fl-vanilla);
+	cursor: pointer;
+}
+.fl-search button:hover {
+	background: var(--fl-ink);
+}
+/* trend placeholder */
+.fl-trend {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+}
+.fl-trend svg {
+	flex: none;
+	width: 140px;
+	height: 56px;
+}
