@@ -1,8 +1,9 @@
 """Load PyPI release history and status classifiers for every tracked package.
 
-Writes two small tables to the lake, each replaced whole per snapshot date:
+Writes three small tables to the lake, each replaced whole per snapshot date:
   pypi/packages/snapshot=YYYY-MM-DD/part.parquet   one row per package
   pypi/releases/snapshot=YYYY-MM-DD/part.parquet   one row per package version
+  pypi/about/snapshot=YYYY-MM-DD/part.parquet      description, keywords and licence, for search
 Release recency and the "deprecated" flag (Development Status :: 7 - Inactive) come from here.
 """
 
@@ -37,6 +38,14 @@ PACKAGES = pa.schema(
         ("last_release_at", pa.string()),
     ]
 )
+ABOUT = pa.schema(
+    [
+        ("package", pa.string()),
+        ("summary", pa.string()),
+        ("keywords", pa.string()),
+        ("license", pa.string()),
+    ]
+)
 RELEASES = pa.schema(
     [
         ("package", pa.string()),
@@ -45,6 +54,28 @@ RELEASES = pa.schema(
         ("yanked", pa.bool_()),
     ]
 )
+
+
+def about(name: str, info: dict) -> dict:
+    """What the package says about itself. Licence: the SPDX expression if there is one, else the
+    licence classifiers, else the free-text field when it is short enough to be a name."""
+    classifiers = [
+        c.split(" :: ")[-1]
+        for c in info.get("classifiers") or []
+        if c.startswith("License :: ") and c != "License :: OSI Approved"
+    ]
+    text = (info.get("license") or "").strip()
+    licence = (
+        info.get("license_expression")
+        or "; ".join(classifiers)
+        or (text if len(text) <= 100 and "\n" not in text else "")
+    )
+    return {
+        "package": name,
+        "summary": " ".join((info.get("summary") or "").split())[:300],
+        "keywords": " ".join((info.get("keywords") or "").replace(",", " ").split())[:300],
+        "license": licence,
+    }
 
 
 def parse(name: str, doc: dict) -> tuple[dict, list[dict]]:
@@ -72,6 +103,7 @@ def parse(name: str, doc: dict) -> tuple[dict, list[dict]]:
         "release_count": len(releases),
         "first_release_at": min(kept) if kept else None,
         "last_release_at": max(kept) if kept else None,
+        **about(name, info),  # written to its own table; the packages schema drops these keys
     }
     return row, releases
 
@@ -107,6 +139,7 @@ def run(root: Path, upload: bool) -> None:
     for table, rows, schema in (
         ("packages", package_rows, PACKAGES),
         ("releases", release_rows, RELEASES),
+        ("about", [r for r in package_rows if r["found"]], ABOUT),
     ):
         path = root / "pypi" / table / f"snapshot={snapshot}" / "part.parquet"
         path.parent.mkdir(parents=True, exist_ok=True)

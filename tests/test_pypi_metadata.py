@@ -1,4 +1,4 @@
-from faultline.ingestion.pypi_metadata import parse
+from faultline.ingestion.pypi_metadata import about, parse
 
 
 def _file(at, yanked=False):
@@ -20,3 +20,20 @@ def test_parse_finds_last_release_and_flags_inactive():
     assert row["release_count"] == 3  # the empty version was never published
     assert row["last_release_at"] == "2021-06-01T00:00:00Z"  # a yanked release does not count
     assert {r["version"] for r in releases} == {"1.0", "2.0", "3.0"}
+
+
+def test_licence_prefers_the_expression_then_classifiers_then_short_text():
+    mit = "License :: OSI Approved :: MIT License"
+    assert (
+        about("a", {"license_expression": "Apache-2.0", "classifiers": [mit]})["license"]
+        == "Apache-2.0"
+    )
+    assert about("a", {"classifiers": [mit], "license": "whatever"})["license"] == "MIT License"
+    assert about("a", {"license": "BSD"})["license"] == "BSD"
+    assert about("a", {"license": "Copyright\nPermission is hereby granted"})["license"] == ""
+    assert about("a", {"keywords": "http, client", "summary": "  An  HTTP client "}) == {
+        "package": "a",
+        "summary": "An HTTP client",
+        "keywords": "http client",
+        "license": "",
+    }
