@@ -248,6 +248,8 @@ Layer 8, Operations, spans the whole system: alerts, secrets management, CI and 
 
 ## 11. Roadmap
 
+**Order of the remaining work (owner, 17 December 2026):** the backtest (Stage 6) comes next, and search and recommendation (Stage 5) follows it. Stage numbers are unchanged.
+
 Work proceeds through eight stages, and a stage starts only when the previous checkpoint passes. Stages 1 to 3 form the minimum shippable product, but that alone matches existing tools, so the knowledge graph in Stage 4 is a required stage. Week estimates assume 10 to 15 hours a week.
 
 ### 11.1 Stage checkpoints
