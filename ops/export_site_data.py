@@ -9,6 +9,7 @@ Run from the repository root:  .venv/Scripts/python ops/export_site_data.py
 import argparse
 import csv
 import json
+import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -117,6 +118,53 @@ def export_weak_links(con: duckdb.DuckDBPyConnection, out: Path) -> None:
     )
 
 
+def export_discovery(con: duckdb.DuckDBPyConnection, out: Path, lake: Path, embed) -> None:
+    """The search catalogue, similar packages and licence flags, from the newest PyPI load."""
+    from faultline import discovery
+
+    snapshots = sorted((lake / "pypi" / "about").glob("snapshot=*/part.parquet"))
+    if not snapshots:
+        raise SystemExit("no pypi/about table in the lake; run faultline.ingestion.pypi_metadata")
+    rows = duckdb.execute(
+        "select package, summary, keywords, license from read_parquet(?) order by package",
+        [snapshots[-1].as_posix()],
+    ).fetchall()
+    tracked = {
+        _key(name): name for (name,) in con.execute("select package from health_score").fetchall()
+    }
+    rows = [(tracked[_key(p)], s, k, lic) for p, s, k, lic in rows if _key(p) in tracked]
+
+    def write(name: str, header: list[str], data) -> None:
+        with (out / name).open("w", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f, lineterminator="\n")
+            writer.writerow(header)
+            writer.writerows(data)
+
+    write("catalog.csv", ["package", "summary", "keywords", "license"], rows)
+    described = [(p, f"{s}. {k}") for p, s, k, _ in rows if s]
+    write(
+        "similar.csv",
+        ["package", "similar", "similarity"],
+        discovery.similar([p for p, _ in described], embed([t for _, t in described])),
+    )
+    licence = {_key(p): lic for p, _, _, lic in rows}
+    flags = [
+        (tracked[p], tracked[dep], licence[dep], depth)
+        for p, dep, depth in con.execute(
+            "select package, dep, depth from int_dep_depth order by package, depth, dep"
+        ).fetchall()
+        if p in tracked
+        and dep in tracked
+        and discovery.permissive(licence.get(p, ""))
+        and discovery.strong_copyleft(licence.get(dep, ""))
+    ]
+    write("licence_flags.csv", ["package", "dependency", "dependency_license", "depth"], flags)
+
+
+def _key(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name.lower())
+
+
 def export_criticality(con: duckdb.DuckDBPyConnection, out: Path) -> None:
     """PageRank rank of each tracked package in the dependency graph, for the package pages."""
     from faultline.graph_compute.criticality import ranks
@@ -156,6 +204,9 @@ def main() -> None:
     export_weak_links(con, out)
     export_criticality(con, out)
     lake = Path(args.lake)
+    from faultline.discovery import embed
+
+    export_discovery(con, out, lake, embed)
     history_rows = update_history(con, lake, out, args.sync_history, args.upload_history)
     print(f"score history: {history_rows} rows")
     reach = con.execute(

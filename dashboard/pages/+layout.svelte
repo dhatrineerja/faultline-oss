@@ -14,6 +14,7 @@
 	const nav = [
 		{ href: '/', label: 'Home' },
 		{ href: '/overview/', label: 'Overview' },
+		{ href: '/search/', label: 'Search' },
 		{ href: '/packages/', label: 'Packages' },
 		{ href: '/needs-support/', label: 'Needs support' },
 		{ href: '/about/', label: 'How it works' },

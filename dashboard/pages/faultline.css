@@ -562,3 +562,54 @@ input:focus-visible {
 .fl-path > :last-child {
   outline: 2px solid #A8452E;
 }
+
+.fl-summary {
+  font-size: 18px;
+  margin: 4px 0 10px;
+}
+.fl-search {
+  width: 100%;
+  padding: 14px 18px;
+  margin: 18px 0 14px;
+  border: 1.5px solid var(--fl-line);
+  border-radius: 999px;
+  background: #fffdf5;
+  color: var(--fl-walnut);
+  font-size: 17px;
+}
+.fl-search:focus {
+  outline: none;
+  border-color: var(--fl-blue);
+}
+.fl-results {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+  display: grid;
+  gap: 12px;
+}
+.fl-results li {
+  border: 1px solid var(--fl-line);
+  border-radius: 12px;
+  padding: 16px 20px;
+  background: #fffcf0;
+}
+.fl-results .top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+.fl-results .top a {
+  color: var(--fl-blue);
+  overflow-wrap: anywhere;
+}
+.fl-results p {
+  margin: 6px 0 10px;
+  font-size: 15px;
+}
+.fl-results .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

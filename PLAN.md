@@ -252,12 +252,12 @@ Layer 8, Operations, spans the whole system: alerts, secrets management, CI and 
 
 Still to build to match the original report (compared on 17 December 2026; owner asked for all of them):
 
-- [ ] Backtest: OpenSSF Scorecard baseline, and lead time ("flagged X months ahead"), both fixed before any results are seen
-- [ ] Package pages: show the weakest link in the dependency tree as a path (A, then B, then C)
-- [ ] README: related-work table (deps.dev, ecosyste.ms, OpenSSF Scorecard and others)
-- [ ] Search and recommendation, with reasons
-- [ ] Suggested alternatives for a package
-- [ ] Licence conflicts in the dependency tree
+- [x] Backtest: OpenSSF Scorecard baseline, and lead time ("flagged X months ahead"), both fixed before any results are seen
+- [x] Package pages: show the weakest link in the dependency tree as a path (A, then B, then C)
+- [x] README: related-work table (deps.dev, ecosyste.ms, OpenSSF Scorecard and others)
+- [x] Search and recommendation, with reasons
+- [x] Suggested alternatives for a package
+- [x] Licence conflicts in the dependency tree
 - [ ] Rising packages, and anomaly flags
 - [ ] Cohorts and funnels on the dashboard
 - [ ] Second backtest, after the recommender exists: did recommended packages stay healthy?

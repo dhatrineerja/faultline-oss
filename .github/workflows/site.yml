@@ -49,7 +49,7 @@ jobs:
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
       - if: steps.gate.outputs.go == 'true'
-        run: pip install -e ".[pipeline,transform,graph]"
+        run: pip install -e ".[pipeline,transform,graph,discovery]"
       - name: Download the lake
         if: steps.gate.outputs.go == 'true'
         run: python ops/sync_lake.py

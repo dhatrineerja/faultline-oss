@@ -43,6 +43,27 @@ where w.package = '${params.package}'
 order by w.step
 ```
 
+```sql similar
+select m.similar as name, s.score,
+    s.score is not null and me.score is not null and s.score >= me.score + 10 as healthier
+from faultline.similar m
+join faultline.scores s on s.package = m.similar
+join faultline.scores me on me.package = m.package
+where m.package = '${params.package}'
+order by cast(m.similarity as double) desc
+```
+
+```sql licence_flags
+select dependency, dependency_license, cast(depth as integer) as depth
+from faultline.licence_flags
+where package = '${params.package}'
+order by depth, dependency
+```
+
+```sql about_pkg
+select summary, license from faultline.catalog where package = '${params.package}'
+```
+
 ```sql crit
 select criticality_rank, ranked_packages from faultline.criticality
 where package = '${params.package}'
@@ -58,6 +79,10 @@ limit 12
 ```
 
 # {params.package}
+
+{#each about_pkg as a}
+{#if a.summary}<p class="fl-summary">{a.summary}</p>{/if}
+{/each}
 
 <p class="fl-note">Repository: <Value data={p} column=repo />. Formula <Value data={meta} column=formula_version />. Scores as of <Value data={p} column=as_of />.</p>
 
@@ -161,6 +186,30 @@ limit 12
     {/each}
   </p>
   <p class="fl-note">Of everything this package installs, {weak[weak.length - 1].name} adds the most dependency risk. Its own score, before its dependencies are counted, is {Number(weak[weak.length - 1].own_score).toFixed(1)}. {weak.length === 1 ? 'It is a direct dependency.' : 'It is ' + weak.length + ' steps away, and risk counts for less with each step.'}</p>
+</div>
+{/if}
+
+{#if similar.length > 0}
+<div class="fl-card fl-reveal fl-weak">
+  <div class="head">Similar packages</div>
+  <p class="fl-note">Found by comparing what packages say they do on PyPI. They may not be drop-in replacements.</p>
+  <ul class="fl-links">
+  {#each similar as s}
+    <li><a href={'/packages/' + s.name + '/'}>{s.name}</a><span>{#if s.healthier}<span class="fl-tag">scores higher</span> {/if}{s.score == null ? 'no score' : Number(s.score).toFixed(1)}</span></li>
+  {/each}
+  </ul>
+</div>
+{/if}
+
+{#if licence_flags.length > 0}
+<div class="fl-card fl-reveal fl-weak">
+  <div class="head">Licences worth checking</div>
+  <p class="fl-note">This package is offered under a permissive licence, and its dependency tree includes {licence_flags.length === 1 ? 'a package' : 'packages'} under the GPL or AGPL. That can matter if you distribute what you build. This is read automatically from PyPI metadata and is not legal advice.</p>
+  <ul class="fl-links">
+  {#each licence_flags as f}
+    <li><a href={'/packages/' + f.dependency + '/'}>{f.dependency}</a><span>{f.dependency_license}</span></li>
+  {/each}
+  </ul>
 </div>
 {/if}
 
