@@ -1,109 +1,94 @@
 # Faultline
 
-> Stars measure popularity, not health. Faultline measures health from activity, follows it down the dependency tree, and shows that the score actually predicts abandonment.
+**How healthy is that open-source package, and what is it standing on?**
 
-**Status:** scaffold only. No pipeline, data or scores exist yet. The next step is [Stage 0](#roadmap).
+Stars measure popularity. Faultline measures whether a package is being looked after: who is still merging, whether contributors stay, how quickly people get a reply, how recently it shipped, and how healthy the packages underneath it are.
 
-## The problem
+**[See it live](https://faultline-umber.vercel.app)** &nbsp;·&nbsp; [Look up a package](https://faultline-umber.vercel.app/packages/) &nbsp;·&nbsp; [Download the scores](https://huggingface.co/datasets/dhatrineerja/faultline-scores) &nbsp;·&nbsp; [How the score works](https://faultline-umber.vercel.app/about/)
 
-Teams choose and keep open-source dependencies using popularity signals (stars, downloads) that say nothing about whether anyone still maintains them. Existing health tools score one repository at a time, so risk that lives further down the dependency chain, or with one overstretched maintainer, stays invisible until something breaks.
+## What you can do with it
 
-The xz backdoor, Log4Shell and left-pad were all dependency-chain or maintainer-concentration problems, which is exactly what per-repository scores miss.
+- **Check a package before you adopt it.** Every one of about 2,000 popular PyPI packages has a 0 to 100 health score, broken down into the measures behind it. For example, [`requests`](https://faultline-umber.vercel.app/packages/requests/).
+- **See what it depends on**, with the weakest dependencies first.
+- **See who depends on it**, and how critical it is to the rest of the ecosystem.
+- **Find packages that could use support**, on the [needs support](https://faultline-umber.vercel.app/needs-support/) page.
+- **Use the data.** Scores are published as CSV and Parquet under CC BY 4.0.
 
-## The pitch
+## The score
 
-Faultline scores the health of PyPI packages from real activity, finds the risk hidden deep in their dependency trees, and recommends what to use with a plain-language reason. It proves the score works with a published backtest against simple baselines.
-
-| Question | Analysis type | What answers it |
+| Measure | Weight | What it looks at |
 | --- | --- | --- |
-| Is this package healthy, and which way is it trending? | Descriptive and diagnostic | Health metrics, cohorts, funnels, trends, anomaly flags |
-| Where does risk hide in what I already depend on? | Network analysis | Knowledge graph: transitive risk, maintainer concentration, blast radius, licence conflicts |
-| What should I use for this need? | Prescriptive | Search, filter, weighted rank, explanation |
-| Does the score predict anything real? | Validation | Backtest against stars, last-commit recency and OpenSSF Scorecard |
+| Maintainer activity | 20% | People who merged a pull request or published a release in the last 90 days |
+| Contributor retention | 15% | How many of the previous quarter's contributors came back |
+| Responsiveness | 15% | Median time to a first reply from a maintainer |
+| Dependency risk | 15% | The weakest package in its dependency tree, counting less with each step down |
+| Pull request flow | 10% | Share of pull requests merged or closed within 30 days |
+| Release recency | 10% | Days since the last PyPI release |
+| Maintainer concentration | 10% | How few people make half of the commits |
+| Open vulnerabilities | 5% | A penalty when the newest release has an unfixed advisory |
 
-**v1 scope:** about 2,000 PyPI packages with a GitHub repository, package-level dependencies, public data only, refreshed about every 30 minutes, at $0 on free tiers.
+The weights and definitions were committed before any data was looked at. Every change since is in the [changelog](docs/rules/definitions.md#changelog).
 
-**Out of scope for v1:** other ecosystems, private repositories, real-time streaming, acting as a vulnerability scanner, and per-person scores of maintainers.
+A low score means low recent activity, or that a package may need support. It is not a judgement of any person, and a finished, stable package can score low.
 
-The full reasoning is in [PLAN.md](PLAN.md).
+## Does it work?
 
-## How it fits together
+**We don't know yet, and we're testing it.** The test: compute the score as it would have been on nine past dates, then check which packages were abandoned in the year that followed, and compare against simpler signals such as time since the last commit.
 
-Scheduled jobs build one source of truth (the Parquet lake), copy what each live feature needs into a store suited to it, and visitors only ever read those copies.
+About 9% of popular packages are abandoned within a year, so there is enough to test on. Results will be published here whichever way they come out. The method is in [the backtest plan](docs/rules/backtest-plan.md).
+
+## How it works
 
 ```text
-Events API, GitHub REST/GraphQL, PyPI, deps.dev, OSV        (1 sources)
-        |  GitHub Actions: every 30 min / daily / weekly    (2 ingestion)
+GitHub, PyPI, deps.dev, OSV
+        |   GitHub Actions: activity every 30 minutes, dependencies and advisories weekly
         v
-Date- and hour-partitioned Parquet on Hugging Face          (3 lake, source of truth)
-        |  dbt on DuckDB: staging > intermediate > marts    (4 transform and quality)
-        |  NetworkX: PageRank, transitive risk              (5 graph compute)
+Parquet files on Hugging Face          the source of truth (private: it contains usernames)
+        |   dbt on DuckDB, with data tests that must pass
+        |   NetworkX for PageRank criticality
         v
-Neo4j (paths)     Neon + pgvector (search, copied scores)   (6 serving stores)
-        |
-        v
-FastAPI recommendations     Evidence static dashboard       (7 live services)
-
-Alerts, secrets, CI, runbook                                (8 operations)
+Scores (public dataset)  +  static site (Evidence, on Vercel)
 ```
 
-## Repository layout
+There is no server and no database to keep running, and the whole thing costs $0 on free tiers.
 
-Each layer folder has a README with its job, the stage that builds it, and its "done when" test.
+## Where things are
 
-| Layer | Folder | Built in stage |
-| --- | --- | --- |
-| 1 Sources | [src/faultline/sources/](src/faultline/sources/) | 1, 3, 4 |
-| 2 Ingestion | [src/faultline/ingestion/](src/faultline/ingestion/), [.github/workflows/](.github/workflows/) | 1, 3, 4 |
-| 3 Lake | [src/faultline/lake/](src/faultline/lake/) | 1 |
-| 4 Transform and quality | [transform/](transform/) (dbt project) | 2 |
-| 5 Graph compute | [src/faultline/graph_compute/](src/faultline/graph_compute/) | 4 |
-| 6 Serving stores | [src/faultline/serving/](src/faultline/serving/) | 4, 5 |
-| 7 Live services | [src/faultline/api/](src/faultline/api/), [dashboard/](dashboard/) | 3, 5 |
-| 8 Operations | [ops/](ops/), [.github/workflows/](.github/workflows/) | 3 |
-| Evaluation | [src/faultline/evaluation/](src/faultline/evaluation/) | 6 |
+| Folder | What is in it |
+| --- | --- |
+| [src/faultline/ingestion/](src/faultline/ingestion/) | Jobs that fetch data from GitHub, PyPI, deps.dev and OSV |
+| [transform/](transform/) | The dbt models that compute the score, and their tests |
+| [src/faultline/graph_compute/](src/faultline/graph_compute/) | Criticality ranking |
+| [src/faultline/evaluation/](src/faultline/evaluation/) | The backtest |
+| [dashboard/](dashboard/) | The website |
+| [ops/](ops/) | Publishing, checks and the [runbook](ops/runbook.md) |
+| [config/](config/) | The tracked packages and the versioned score formula |
+| [docs/rules/](docs/rules/) | Definitions, data licences, graph model, backtest plan |
 
-Other folders: [config/](config/) holds the tracked package list, repo overrides and versioned score formulas; [docs/](docs/) holds the definitions, limits check and pitch report; `tests/` holds the Python tests; `data/` is local-only and gitignored.
+## Run it locally
 
-## Roadmap
-
-Do not start a stage until the previous gate passes. Full criteria are in the [plan](PLAN.md#11-roadmap).
-
-| Stage | Build | Est. weeks |
-| --- | --- | --- |
-| 0 | Setup and definitions | 1 |
-| 1 | Ingestion pipeline | 1 to 2 |
-| 2 | Models and score v1 | 1 to 2 |
-| 3 | Dashboard, live refresh, alerts (MVP) | 1 |
-| 4 | Knowledge graph (required) | 2 |
-| 5 | Search and recommendation | 2 |
-| 6 | Backfill and backtest | 2 |
-| 7 | Launch and write-up | 1 |
-
-## Local setup
-
-Requires Python 3.11+. Dependencies are grouped by layer in `pyproject.toml`, so install only what the current stage needs.
+Python 3.11 or newer.
 
 ```bash
 python -m venv .venv
-```
-
-```bash
-.venv/Scripts/activate
-```
-
-```bash
-pip install -e ".[dev]"
-```
-
-```bash
-cp .env.example .env
-```
-
-```bash
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[dev,pipeline,transform,graph]"
 pytest
 ```
 
+That is enough to run the tests. Running the pipeline itself needs a GitHub token and a Hugging Face dataset of your own; copy `.env.example` to `.env` and see the [runbook](ops/runbook.md).
+
+## Roadmap
+
+- [x] Data pipeline, refreshed every 30 minutes, with alerts
+- [x] Health score and public dataset
+- [x] Dependency graph, dependency risk and criticality
+- [x] Website
+- [ ] Backtest against past abandonments (in progress)
+- [ ] Search and recommendation: "find me a healthy package that does X"
+
+The full plan is in [PLAN.md](PLAN.md).
+
 ## Licence
 
-The code is released under the [Apache License 2.0](LICENSE). Package scores by Faultline (Dhatri Neerja) are licensed CC BY 4.0, with attribution to the upstream sources; see [docs/rules/data-licence.md](docs/rules/data-licence.md). The raw data lake contains GitHub usernames and is not published.
+Code: [Apache 2.0](LICENSE). Package scores by Faultline (Dhatri Neerja), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with attribution to the upstream sources listed in [data-licence.md](docs/rules/data-licence.md). The raw data contains GitHub usernames and is not published.
