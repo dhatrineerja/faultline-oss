@@ -37,6 +37,19 @@ A low score means low recent activity, or that a package may need support. It is
 
 About 9% of popular packages are abandoned within a year, so there is enough to test on. Results will be published here whichever way they come out. The method is in [the backtest plan](docs/rules/backtest-plan.md).
 
+## Related work
+
+Faultline is built on some of these and overlaps with others. If one of them answers your question, use it.
+
+| Project | The question it answers | How Faultline differs |
+| --- | --- | --- |
+| [OpenSSF Scorecard](https://scorecard.dev) | Does this repository follow good security practices? | Faultline asks whether the project is still being looked after. Scorecard is one of the baselines in the backtest |
+| [deps.dev](https://deps.dev) | What does this package depend on, under which licences, with which advisories? | Faultline takes its dependency graph from deps.dev and adds how healthy each dependency is |
+| [ecosyste.ms](https://ecosyste.ms) | What is known about packages and repositories across many registries? | Much broader. Faultline covers about 2,000 PyPI packages and combines their signals into one score that can be tested |
+| [OSV](https://osv.dev) | Which versions have known vulnerabilities? | Faultline uses OSV as one input. A package can have no known vulnerability and no one looking after it |
+| [CHAOSS](https://chaoss.community) | How should open source community health be measured? | CHAOSS defines metrics and builds tools to compute them. Several Faultline measures are versions of theirs |
+| [Libraries.io SourceRank](https://libraries.io) | How established and well packaged is this project? | SourceRank leans on popularity and packaging. Faultline does not score popularity |
+
 ## How it works
 
 ```text
