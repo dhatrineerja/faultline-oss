@@ -36,6 +36,24 @@ The nine cutoffs contain 3,072 distinct packages, 1,425 of them not tracked toda
 5. Compute the baselines on the same packages and cutoffs.
 6. Tune on the first five cutoffs only, freeze the weights, then report on the last four.
 
+## Results of steps 1 and 2 (17 December 2026)
+
+Both are done. Lists: `config/backtest/packages.csv`. Labels: `python -m faultline.evaluation.labels`. "At risk" leaves out packages that already counted as abandoned on the cutoff date and the few that could not be checked.
+
+| Cutoff | At risk | Abandoned within 12 months | Rate | Archived | Marked Inactive | No release or commit |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2023-10-01 | 1,681 | 143 | 8.5% | 28 | 0 | 115 |
+| 2024-01-01 | 1,658 | 142 | 8.6% | 7 | 4 | 131 |
+| 2024-04-01 | 1,654 | 133 | 8.0% | 7 | 4 | 122 |
+| 2024-07-01 | 1,651 | 154 | 9.3% | 12 | 5 | 137 |
+| 2024-10-01 | 1,673 | 152 | 9.1% | 18 | 6 | 128 |
+| 2025-01-01 | 1,653 | 144 | 8.7% | 19 | 1 | 124 |
+| 2025-04-01 | 1,635 | 155 | 9.5% | 10 | 1 | 144 |
+| 2025-07-01 | 1,644 | 168 | 10.2% | 29 | 0 | 139 |
+| 2025-10-01 | 1,659 | 151 | 9.1% | 19 | 0 | 132 |
+
+There are enough positive cases at every cutoff to run the test. Most are the "no release and no commit" kind, so last-commit and release recency will be strong baselines; results should also be reported for the archived and Inactive cases on their own. Cutoffs are a quarter apart with 12-month windows, so they overlap and are not independent samples.
+
 ## Known limits, to state in the report
 
 - Items deleted or force-pushed away since then cannot be recovered.
