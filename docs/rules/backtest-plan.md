@@ -64,6 +64,8 @@ There are enough positive cases at every cutoff to run the test. Most are the "n
 
 **Lead time.** For each abandoned package that appears on a signal's warning list at one or more reporting cutoffs: the time from the first of those cutoffs to the day the package counts as abandoned, which is its archive date, its first release marked Inactive, or 12 months after its last release or commit by a person. Reported as the median in months, next to the number of packages it is based on.
 
+**Second test: did recommended packages stay healthy?** A package counts as recommended at a cutoff if its published v1 score then was 60 or more and it had none of the search page's cautions that can be known for a past date: dormant, no release in two years, or an unfixed advisory. Reported as the share of recommended packages abandoned within 12 months, next to the same share for all at-risk packages, pooled over the four reporting cutoffs.
+
 ## Known limits, to state in the report
 
 - Whether a commenter counted as a maintainer is GitHub's answer today; past roles are not available.

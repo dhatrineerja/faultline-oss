@@ -13,6 +13,8 @@ def row(abandoned, **values):
         "graph_terms_included": False,
         "dependency_risk": None,
         "open_advisories": 0,
+        "status": "scored",
+        "release_recency_days": None,
         "abandoned": abandoned,
         **values,
     }
@@ -128,3 +130,23 @@ def test_scorecard_is_compared_only_on_the_packages_it_scanned():
     assert result["mean"]["OpenSSF Scorecard"]["precision"] == 1.0
     unscanned = [{**r, "scorecard": None} for r in rows]
     assert c.scorecard_comparison({c.REPORT[0]: unscanned}, c.v1_weights()) is None
+
+
+def test_recommended_packages_are_compared_with_everyone():
+    good = row(False, score=75.0)
+    assert c.recommended(good)
+    for worse in (
+        {"score": 59.9},
+        {"score": None},
+        {"status": "dormant"},
+        {"release_recency_days": 731},
+        {"open_advisories": 1},
+    ):
+        assert not c.recommended({**good, **worse})
+    rows = [good, good, row(True, score=10.0), row(True, score=20.0)]
+    assert c.recommendation_check({c.REPORT[0]: rows}) == {
+        "recommended": 2,
+        "recommended_abandoned": 0.0,
+        "all": 4,
+        "all_abandoned": 0.5,
+    }

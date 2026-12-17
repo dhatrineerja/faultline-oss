@@ -260,7 +260,7 @@ Still to build to match the original report (compared on 17 December 2026; owner
 - [x] Licence conflicts in the dependency tree
 - [x] Rising packages, and anomaly flags
 - [x] Cohorts and funnels on the dashboard
-- [ ] Second backtest, after the recommender exists: did recommended packages stay healthy?
+- [x] Second backtest (code and definition ready, runs with the first): did recommended packages stay healthy?
 - [ ] Resume bullets with measured numbers (DuckDB and NetworkX, not Neo4j)
 
 To do once the backtest has results:

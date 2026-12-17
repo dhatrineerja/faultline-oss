@@ -280,6 +280,35 @@ def signals(tuned: dict[str, float]) -> dict[str, Callable[[dict], float]]:
     }
 
 
+def recommended(row: dict) -> bool:
+    """Would the search page have recommended this package: a health score of 60 or more and none
+    of its cautions (dormant, no release in two years, an unfixed advisory)."""
+    return (
+        row["score"] is not None
+        and row["score"] >= 60
+        and row["status"] != "dormant"
+        and (row["release_recency_days"] is None or row["release_recency_days"] <= 730)
+        and not row["open_advisories"]
+    )
+
+
+def recommendation_check(by_cutoff: dict[date, list[dict]]) -> dict:
+    """The second backtest: how often recommended packages were abandoned in the next 12 months,
+    next to all packages at the same cutoffs. Uses the published v1 score."""
+    picked = [r for rows in by_cutoff.values() for r in rows if recommended(r)]
+    every = [r for rows in by_cutoff.values() for r in rows]
+
+    def rate(rows: list[dict]) -> float | None:
+        return sum(r["abandoned"] for r in rows) / len(rows) if rows else None
+
+    return {
+        "recommended": len(picked),
+        "recommended_abandoned": rate(picked),
+        "all": len(every),
+        "all_abandoned": rate(every),
+    }
+
+
 def scorecard_risk(row: dict) -> float:
     return NEVER if row["scorecard"] is None else -row["scorecard"]
 
@@ -329,6 +358,7 @@ def report(by_cutoff: dict[date, list[dict]], tuned: dict[str, float]) -> dict:
         }
         out["lead_time"][name] = lead_time(by_cutoff, signals(tuned)[name])
     out["scorecard"] = scorecard_comparison(by_cutoff, tuned)
+    out["recommendations"] = recommendation_check(by_cutoff)
     out["base_rate"] = statistics.mean(
         c["abandoned"] / c["at_risk"] for c in out["cutoffs"].values()
     )
@@ -388,6 +418,17 @@ def markdown(result: dict, tuned: dict[str, float]) -> str:
             lines.append(
                 f"| {name} | {m['precision']:.1%} | {m['recall']:.1%} | {m['pr_auc']:.3f} |"
             )
+    rec = result["recommendations"]
+    if rec["recommended"]:
+        lines += [
+            "",
+            "## Did recommended packages stay healthy?",
+            "",
+            "| | Package-dates | Abandoned within 12 months |",
+            "| --- | --- | --- |",
+            f"| Would have been recommended | {rec['recommended']:,} | {rec['recommended_abandoned']:.1%} |",
+            f"| All packages | {rec['all']:,} | {rec['all_abandoned']:.1%} |",
+        ]
     lines += ["", "## Tuned weights", "", "| Part | v1 | Tuned |", "| --- | --- | --- |"]
     for part, value in v1_weights().items():
         lines.append(f"| {part} | {value:g} | {tuned[part]:g} |")
