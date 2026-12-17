@@ -9,7 +9,7 @@ Formula version **v1**. The rules were written down before any data was looked a
 
 ## Measures
 
-Each measure is turned into a 0 to 100 position among the tracked packages, then combined with fixed weights. Open vulnerabilities (5%) are not in the score yet, so the weights of the measures that exist are scaled to add up to 100.
+Each measure is turned into a 0 to 100 position among the tracked packages, then combined with fixed weights. The weights of the measures a package has are scaled to add up to 100.
 
 | Measure | Weight | What it counts |
 | --- | --- | --- |
@@ -20,9 +20,11 @@ Each measure is turned into a 0 to 100 position among the tracked packages, then
 | Release recency | 10% | Days since the last PyPI release |
 | Maintainer concentration | 10% | Fewest people behind half of the commits in about 6 months |
 | Dependency risk | 15% | The weakest tracked package it depends on, counting less with each step down the tree. No dependencies means no risk |
+| Open vulnerabilities | 5% | Counts only against a package: it applies when the newest release has an unfixed advisory in OSV, and is left out otherwise |
 
 ## Changes to the score
 
+- **17 December 2026: open vulnerabilities added** as a penalty. Only the few packages with an unfixed advisory on their newest release moved, by 1 to 4 points.
 - **17 December 2026: dependency risk added.** It was part of the formula from the start and was waiting for dependency data. Scores moved by about 11 points on average when it was switched on, without the projects themselves changing, so compare scores from before and after this date with care. The score without this measure is in the [data download](/data/) as `own_score`.
 
 ## Statuses
@@ -39,4 +41,4 @@ Each measure is turned into a 0 to 100 position among the tracked packages, then
 
 ## Data credits
 
-Contains data derived from GitHub, PyPI, deps.dev (CC BY 4.0) and OSV (CC BY 4.0 for the PyPI and GitHub Advisory sources). Package scores by Faultline (Dhatri Neerja), CC BY 4.0. The download counts that pick the tracked packages come from the hugovk top-pypi-packages list (ClickHouse PyPI download counts). Dependency data now feeds the score; advisory data arrives in a later version.
+Contains data derived from GitHub, PyPI, deps.dev (CC BY 4.0) and OSV (CC BY 4.0 for the PyPI and GitHub Advisory sources). Package scores by Faultline (Dhatri Neerja), CC BY 4.0. The download counts that pick the tracked packages come from the hugovk top-pypi-packages list (ClickHouse PyPI download counts). Dependency data now feeds the score; advisory data from OSV marks packages with unfixed advisories.

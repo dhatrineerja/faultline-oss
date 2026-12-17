@@ -42,6 +42,7 @@ Only package-level results are published. The raw event data holds GitHub userna
 | pct_* | Each measure's 0 to 100 position among the tracked packages |
 | own_score | The score without dependency risk |
 | dependency_risk | 0 to 100, higher is riskier |
+| open_advisories | Unfixed security advisories affecting the newest release |
 | dependencies_total | Packages in its dependency tree |
 | dependents_total, dependents_direct | Tracked packages that depend on it, anywhere in their tree and directly |
 | as_of, formula_version | The day the scores cover and the formula used |

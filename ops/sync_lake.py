@@ -15,7 +15,7 @@ from huggingface_hub import snapshot_download
 
 from faultline.env import load_dotenv, token
 
-TABLES = ["backfill", "events_api", "pypi", "refresh", "refresh_reach", "repo_meta", "depsdev"]
+TABLES = ["backfill", "events_api", "pypi", "refresh", "refresh_reach", "repo_meta", "depsdev", "osv"]
 
 
 def main() -> None:

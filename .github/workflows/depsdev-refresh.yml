@@ -1,7 +1,7 @@
 name: depsdev-refresh
 
 # Weekly: reload every tracked package's dependency tree from deps.dev (about 10 minutes). The
-# dependency-risk term of the score reads this snapshot. Uses HF_TOKEN and HF_DATASET_REPO.
+# dependency-risk term of the score reads this snapshot. Then reloads open advisories from OSV. Uses HF_TOKEN and HF_DATASET_REPO.
 on:
   schedule:
     - cron: "11 3 * * 6"
@@ -23,3 +23,8 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_DATASET_REPO: ${{ secrets.HF_DATASET_REPO }}
         run: python -m faultline.ingestion.depsdev
+      - name: Reload open security advisories
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET_REPO: ${{ secrets.HF_DATASET_REPO }}
+        run: python -m faultline.ingestion.osv

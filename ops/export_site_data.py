@@ -31,7 +31,7 @@ PUBLIC_COLUMNS = """
     round(pct_release_recency, 1) as pct_release_recency,
     round(pct_bus_factor, 1) as pct_bus_factor,
     round(own_score, 1) as own_score, dependencies_total, dependency_risk,
-    dependents_total, dependents_direct
+    dependents_total, dependents_direct, open_advisories
 """
 
 
@@ -60,15 +60,39 @@ def update_history(con, lake: Path, out: Path, sync: bool, upload: bool) -> int:
     else:
         sql = f"select package, as_of, cast(score as varchar) as score, status from ({new})"
     tmp = path.with_suffix(".tmp")
-    con.execute(f"copy ({sql} order by as_of, package) to '{tmp.as_posix()}' (header, delimiter ',')")
+    con.execute(
+        f"copy ({sql} order by as_of, package) to '{tmp.as_posix()}' (header, delimiter ',')"
+    )
     tmp.replace(path)
     (out / "score_history.csv").write_bytes(path.read_bytes())
-    rows = con.execute(f"select count(*) from read_csv('{path.as_posix()}', header=true)").fetchone()[0]
+    rows = con.execute(
+        f"select count(*) from read_csv('{path.as_posix()}', header=true)"
+    ).fetchone()[0]
     if upload:
         from faultline.lake.store import upload_batch
 
         upload_batch([(path, HISTORY_REL)], "Score history: add the newest day")
     return rows
+
+
+def export_links(con: duckdb.DuckDBPyConnection, out: Path) -> None:
+    """Direct dependency links between tracked packages, for the package pages."""
+    con.execute(
+        f"""
+        copy (
+            with names as (
+                select package, regexp_replace(lower(package), '[-_.]+', '-', 'g') as key
+                from health_score
+            )
+            select a.package, b.package as dependency
+            from int_dep_depth as d
+            join names as a on a.key = d.package
+            join names as b on b.key = d.dep
+            where d.depth = 1
+            order by 1, 2
+        ) to '{(out / "dependencies.csv").as_posix()}' (header, delimiter ',')
+        """
+    )
 
 
 def main() -> None:
@@ -87,6 +111,7 @@ def main() -> None:
         f"copy (select {PUBLIC_COLUMNS} from health_score order by package) "
         f"to '{(out / 'scores.csv').as_posix()}' (header, delimiter ',')"
     )
+    export_links(con, out)
     lake = Path(args.lake)
     history_rows = update_history(con, lake, out, args.sync_history, args.upload_history)
     print(f"score history: {history_rows} rows")
