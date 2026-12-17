@@ -27,6 +27,23 @@ union all select 'Release recency', 'Days since the last PyPI release', release_
 union all select 'Maintainer concentration', 'Fewest people behind half of recent commits', bus_factor, pct_bus_factor from ${p}
 ```
 
+```sql depends_on
+select d.dependency as name, s.score
+from faultline.dependencies d
+left join faultline.scores s on s.package = d.dependency
+where d.package = '${params.package}'
+order by s.score nulls last, name
+```
+
+```sql used_by
+select d.package as name, s.score
+from faultline.dependencies d
+left join faultline.scores s on s.package = d.package
+where d.dependency = '${params.package}'
+order by s.dependents_total desc, name
+limit 12
+```
+
 # {params.package}
 
 <p class="fl-note">Repository: <Value data={p} column=repo />. Formula <Value data={meta} column=formula_version />. Scores as of <Value data={p} column=as_of />.</p>
@@ -78,6 +95,43 @@ union all select 'Maintainer concentration', 'Fewest people behind half of recen
     <p class="fl-note" style="margin-top:8px">Raw value: {r.value == null ? 'none' : Number(r.value).toFixed(2)}</p>
   </div>
 {/each}
+</div>
+
+## What it is connected to
+
+<div class="fl-grid two fl-reveal">
+  <div class="fl-card">
+    <div class="head">Depends on</div>
+    {#each p as r}
+    {#if Number(r.dependencies_total) > 0}
+    <p class="fl-note">{r.dependencies_total} {Number(r.dependencies_total) === 1 ? 'package' : 'packages'} in its dependency tree. Direct dependencies that we track, weakest first:</p>
+    {:else if r.graph_terms_included === true || r.graph_terms_included === 'true'}
+    <p class="fl-note">No dependencies.</p>
+    {:else}
+    <p class="fl-note">No dependency data for this package.</p>
+    {/if}
+    {/each}
+    <ul class="fl-links">
+    {#each depends_on as d}
+      <li><a href={'/packages/' + d.name + '/'}>{d.name}</a><span>{d.score == null ? 'no score' : Number(d.score).toFixed(1)}</span></li>
+    {/each}
+    </ul>
+  </div>
+  <div class="fl-card">
+    <div class="head">Used by</div>
+    {#each p as r}
+    {#if Number(r.dependents_total) > 0}
+    <p class="fl-note">{r.dependents_total} tracked {Number(r.dependents_total) === 1 ? 'package has' : 'packages have'} it in their dependency tree, {r.dependents_direct} directly. Most widely used of the direct ones:</p>
+    {:else}
+    <p class="fl-note">No tracked package depends on it.</p>
+    {/if}
+    {/each}
+    <ul class="fl-links">
+    {#each used_by as d}
+      <li><a href={'/packages/' + d.name + '/'}>{d.name}</a><span>{d.score == null ? 'no score' : Number(d.score).toFixed(1)}</span></li>
+    {/each}
+    </ul>
+  </div>
 </div>
 
 <div class="fl-call fl-reveal">

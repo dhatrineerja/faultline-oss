@@ -517,3 +517,24 @@ input:focus-visible {
 	width: 140px;
 	height: 56px;
 }
+
+.fl-links {
+	list-style: none !important;
+	margin: 10px 0 0 !important;
+	padding: 0 !important;
+}
+.fl-links li {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 7px 0 !important;
+	border-top: 1px solid var(--fl-line);
+}
+.fl-links a {
+	color: var(--fl-blue);
+	overflow-wrap: anywhere;
+}
+.fl-links span {
+	color: var(--fl-muted);
+	font-variant-numeric: tabular-nums;
+}
