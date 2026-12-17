@@ -1,0 +1,32 @@
+name: backtest-history
+
+# One-time download of repository history for the Stage 6 backtest
+# (src/faultline/evaluation/history.py). Each run works for about 4.5 hours, saves its progress and
+# stops; the schedule starts the next one. Once everything is downloaded a run does nothing, and
+# this workflow can be deleted. Uses the same secrets as refresh.yml.
+on:
+  schedule:
+    - cron: "17 */5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: backtest-history
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[pipeline]"
+      - name: Download history
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET_REPO: ${{ secrets.HF_DATASET_REPO }}
+        run: python -u -m faultline.evaluation.history --upload --hours 4.5
