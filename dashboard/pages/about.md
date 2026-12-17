@@ -9,7 +9,7 @@ Formula version **v1**. The rules were written down before any data was looked a
 
 ## Measures
 
-Each measure is turned into a 0 to 100 position among the tracked packages, then combined with fixed weights. Graph measures (dependency risk, open vulnerabilities) are not in v1, so the other weights are scaled to add up to 100.
+Each measure is turned into a 0 to 100 position among the tracked packages, then combined with fixed weights. Open vulnerabilities (5%) are not in the score yet, so the weights of the measures that exist are scaled to add up to 100.
 
 | Measure | Weight | What it counts |
 | --- | --- | --- |
@@ -19,6 +19,11 @@ Each measure is turned into a 0 to 100 position among the tracked packages, then
 | Pull request flow | 10% | Share of pull requests merged or closed within 30 days |
 | Release recency | 10% | Days since the last PyPI release |
 | Maintainer concentration | 10% | Fewest people behind half of the commits in about 6 months |
+| Dependency risk | 15% | The weakest tracked package it depends on, counting less with each step down the tree. No dependencies means no risk |
+
+## Changes to the score
+
+- **17 December 2026: dependency risk added.** It was part of the formula from the start and was waiting for dependency data. Scores moved by about 11 points on average when it was switched on, without the projects themselves changing, so compare scores from before and after this date with care. The score without this measure is in the [data download](/data/) as `own_score`.
 
 ## Statuses
 

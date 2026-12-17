@@ -52,7 +52,7 @@ select package from faultline.scores order by package
   <div>
     <div class="num">Chapter 2 · The signal</div>
     <h2>One transparent score, built from activity.</h2>
-    <p>Six measures turn public GitHub and PyPI activity into a single 0 to 100 score: who is still merging, whether contributors stay, how fast people reply, how often releases ship.</p>
+    <p>Seven measures turn public GitHub, PyPI and deps.dev data into a single 0 to 100 score: who is still merging, whether contributors stay, how fast people reply, how often releases ship, what it depends on.</p>
     <p>The formula is written down, versioned and open. Anyone can recompute it.</p>
   </div>
   <div class="fl-art">

@@ -46,12 +46,14 @@ union all select 'Maintainer concentration', 'Fewest people behind half of recen
     {#each p as r}
     <p><span class={'fl-tag ' + (r.status === 'dormant' ? 'dormant' : r.status === 'scored' ? '' : 'muted')}>{r.status}</span>
     <span class={'fl-tag ' + (r.confidence === 'low' ? 'low' : '')}>{r.confidence} confidence</span></p>
-    <p class="fl-note">{r.n_components} of 6 measures available. Archived on GitHub: {r.is_archived}. Marked inactive on PyPI: {r.is_inactive}.</p>
+    <p class="fl-note">{r.n_components} of 6 activity and release measures available. Archived on GitHub: {r.is_archived}. Marked inactive on PyPI: {r.is_inactive}.</p>
     {/each}
   </div>
 </div>
 
 ## Score over time
+
+<p class="fl-note">Dependency risk was added to the score on 17 December 2026, so scores from before and after that date are not directly comparable. <a href="/about/">What changed</a></p>
 
 {#if history.length > 1}
 <div class="fl-card fl-reveal">

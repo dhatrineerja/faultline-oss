@@ -40,4 +40,8 @@ Only package-level results are published. The raw event data holds GitHub userna
 | status, confidence | scored, dormant, unmapped; normal or low |
 | maintainer_activity ... bus_factor | The six measures behind the score |
 | pct_* | Each measure's 0 to 100 position among the tracked packages |
+| own_score | The score without dependency risk |
+| dependency_risk | 0 to 100, higher is riskier |
+| dependencies_total | Packages in its dependency tree |
+| dependents_total, dependents_direct | Tracked packages that depend on it, anywhere in their tree and directly |
 | as_of, formula_version | The day the scores cover and the formula used |
