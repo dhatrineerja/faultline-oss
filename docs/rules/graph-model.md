@@ -27,14 +27,12 @@ If deps.dev has not analysed the newest release yet, the loader tries the next t
 - **Blast radius of d** = the packages that need d at any depth. Reported as a count and a list. It describes a package, not people.
 - **Criticality** = PageRank over the NEEDS edges, computed offline with NetworkX and written back as a column of the marts.
 
-## Choices the owner has to make
+## Decisions (owner approved, 16 December 2026)
 
-1. **Dependencies that are not among the 2,000 tracked packages.** Many dependencies (for example small utility packages) are external. They have no own-health value, because they are not scored. Options:
-   - **A (recommended):** leave them out of dependency risk and report how many dependency links this skips. Simple and honest; the risk is "worst among scored dependencies".
-   - **B:** add the external dependencies that appear most often to the tracked set, so the important ones get a score. More coverage; more GitHub reads.
-   - **C:** score external dependencies from PyPI facts only (release recency). Cheap, but mixes two kinds of score.
-2. **Maintainers in the graph.** The plan lists maintainer concentration ("one person who maintains several critical packages"). Doing that needs account names in the graph. Recommended: keep person nodes out of any public store; compute counts per package in the private pipeline (for example "this package shares its few core maintainers with 3 other critical packages") and publish only the count. Never rank or name people.
-3. **Where the graph lives.** The plan uses Neo4j AuraDB Free (50,000 nodes, 175,000 relationships, pauses after 3 idle days). If the measured graph is far below the cap, a plain DuckDB table with NetworkX covers every query the site needs, with nothing to keep awake. Decide after the sizes below.
+1. **Dependencies outside the tracked set:** left out of dependency risk. The share skipped (about 6% of links) is reported, not hidden.
+2. **Maintainers in the graph:** counts per package only, computed in the private pipeline. No person nodes in any public store. People are never named or ranked.
+3. **Where the graph lives:** a DuckDB table plus NetworkX (computed offline). No Neo4j: the graph is about 4% of the free cap and nothing needs to be kept awake.
+4. **Packages with no dependencies (747):** dependency risk is zero by definition, so they get full health on that term.
 
 ## Size check (first full load, 16 December 2026)
 

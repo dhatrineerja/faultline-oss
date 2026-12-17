@@ -18,3 +18,8 @@ from read_parquet('{{ lake_dir() }}/{{ folder }}/**/*.parquet', hive_partitionin
 select *
 from read_parquet('{{ lake_dir() }}/refresh/{{ table }}/**/*.parquet', hive_partitioning = false, filename = true)
 {%- endmacro %}
+
+{#- PyPI's normal form of a package name: lower case, runs of - _ . become one -. -#}
+{% macro norm(col) -%}
+regexp_replace(lower({{ col }}), '[-_.]+', '-', 'g')
+{%- endmacro %}

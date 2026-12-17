@@ -29,7 +29,9 @@ PUBLIC_COLUMNS = """
     round(pct_responsiveness, 1) as pct_responsiveness,
     round(pct_pr_flow, 1) as pct_pr_flow,
     round(pct_release_recency, 1) as pct_release_recency,
-    round(pct_bus_factor, 1) as pct_bus_factor
+    round(pct_bus_factor, 1) as pct_bus_factor,
+    round(own_score, 1) as own_score, dependencies_total, dependency_risk,
+    dependents_total, dependents_direct
 """
 
 

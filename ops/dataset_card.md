@@ -39,7 +39,7 @@ Health scores for about 2,000 widely used PyPI packages that have a GitHub repos
 | `score` | 0 to 100, higher is healthier; empty when the package could not be scored |
 | `confidence` | `normal` (four or more measures) or `low` (two or three) |
 | `n_components` | Number of measures that could be computed |
-| `graph_terms_included` | False in v1: dependency risk and open vulnerabilities are not in the score yet |
+| `graph_terms_included` | True when the dependency term is part of `score`. Open vulnerabilities are not in the score yet |
 | `is_archived`, `is_inactive` | Repository archived on GitHub; marked Inactive on PyPI |
 | `maintainer_activity` | People who merged a pull request or released in 90 days |
 | `contributor_retention` | Share of the earlier 90 days' contributors active again |
@@ -47,6 +47,10 @@ Health scores for about 2,000 widely used PyPI packages that have a GitHub repos
 | `pr_flow` | Share of pull requests merged or closed within 30 days |
 | `release_recency_days` | Days since the last PyPI release |
 | `bus_factor` | Fewest people behind half of the commits in about six months (a property of the package, never a ranking of people) |
+| `own_score` | The score without the dependency term (what other packages' dependency risk reads) |
+| `dependencies_total` | Packages in its dependency tree (direct and indirect), from deps.dev |
+| `dependency_risk` | 0 to 100, higher is riskier: the worst own score among tracked dependencies, discounted by 0.6 per extra step; 0 when there are none |
+| `dependents_total`, `dependents_direct` | Tracked packages that have it in their tree, and that depend on it directly |
 | `pct_*` | Each measure's 0 to 100 position among the tracked packages (100 is best) |
 
 No usernames, events or per-person data are included.
