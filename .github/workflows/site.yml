@@ -80,4 +80,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ID }}
-        run: npx --yes vercel@65.14.0 deploy build --prod --yes --archive=tgz --token "$VERCEL_TOKEN"
+        # The folder is already a finished static site, so tell Vercel not to detect or build anything.
+        run: |
+          echo '{"framework": null, "buildCommand": "", "installCommand": "", "outputDirectory": "."}' > build/vercel.json
+          npx --yes vercel@65.14.0 deploy build --prod --yes --archive=tgz --token "$VERCEL_TOKEN"
