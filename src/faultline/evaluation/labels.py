@@ -186,18 +186,22 @@ def load_activity(repos: list[str]) -> dict[str, dict]:
 def load_releases(names: list[str]) -> dict[str, list[tuple[date, bool]]]:
     path = CACHE / "releases.json"
     if not path.exists():
-        quoted = ",".join(f"'{n}'" for n in names)
-        with httpx.Client(timeout=180) as client:
-            rows = query(
-                client,
-                "SELECT replaceRegexpAll(lower(name), '[-_.]+', '-') AS key, version, "
-                "toString(toDate(min(upload_time))) AS day, "
-                f"max(has(classifiers, '{INACTIVE}')) AS inactive "
-                f"FROM pypi.projects WHERE key IN ({quoted}) GROUP BY key, version",
-            )
         found: dict[str, list] = {}
-        for r in rows:
-            found.setdefault(r["key"], []).append([r["day"], bool(r["inactive"])])
+        with httpx.Client(timeout=180) as client:
+            # one row per package, in chunks: the public login caps a result at 10,000 rows
+            for at in range(0, len(names), 500):
+                quoted = ",".join(f"'{n}'" for n in names[at : at + 500])
+                rows = query(
+                    client,
+                    "SELECT key, groupArray(tuple(day, inactive)) AS releases FROM ("
+                    "SELECT replaceRegexpAll(lower(name), '[-_.]+', '-') AS key, version, "
+                    "toString(toDate(min(upload_time))) AS day, "
+                    f"max(has(classifiers, '{INACTIVE}')) AS inactive "
+                    f"FROM pypi.projects WHERE key IN ({quoted}) GROUP BY key, version"
+                    ") GROUP BY key",
+                )
+                for r in rows:
+                    found[r["key"]] = [[d, bool(i)] for d, i in r["releases"]]
         path.write_text(json.dumps(found), encoding="utf-8")
     raw = json.loads(path.read_text(encoding="utf-8"))
     return {k: [(date.fromisoformat(d), i) for d, i in v] for k, v in raw.items()}
