@@ -613,3 +613,24 @@ input:focus-visible {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.fl-funnel {
+  display: grid;
+  gap: 16px;
+}
+.fl-funnel .label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.fl-funnel .track {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--fl-line);
+}
+.fl-funnel .track div {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--fl-blue);
+}

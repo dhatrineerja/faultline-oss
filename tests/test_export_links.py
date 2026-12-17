@@ -70,3 +70,33 @@ def test_discovery_export_flags_a_gpl_dependency_of_a_permissive_package(tmp_pat
         "App,gpl_lib,GPL-3.0-only,2"
     ]
     assert len((tmp_path / "catalog.csv").read_text().splitlines()) == 3
+
+
+def test_trends_export_keeps_only_real_growth(tmp_path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    folder = tmp_path / "pypi" / "downloads" / "snapshot=2026-12-17"
+    folder.mkdir(parents=True)
+    table = pa.table(
+        {
+            "package": ["rocket", "flat", "tiny"],
+            "last_90_days": [600_000, 600_000, 9_000],
+            "previous_90_days": [200_000, 590_000, 100],
+        }
+    )
+    pq.write_table(table, folder / "part.parquet")
+    con = duckdb.connect()
+    con.execute(
+        "create table health_score as select * from (values ('rocket', 50.0), ('flat', 50.0), "
+        "('tiny', 50.0)) t(package, score)"
+    )
+    con.execute(
+        "create table site_returned as select 'a' as package, date '2026-12-01' as released_on"
+    )
+    con.execute("create table site_cohorts as select '2020' as cohort")
+    con.execute("create table site_pr_funnel as select 1 as step")
+    ex.export_trends(con, tmp_path, tmp_path)
+    assert (tmp_path / "rising.csv").read_text().splitlines()[1:] == [
+        "rocket,600000,200000,3.0,50.0"
+    ]

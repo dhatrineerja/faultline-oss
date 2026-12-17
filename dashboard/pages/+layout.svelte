@@ -16,6 +16,7 @@
 		{ href: '/overview/', label: 'Overview' },
 		{ href: '/search/', label: 'Search' },
 		{ href: '/packages/', label: 'Packages' },
+		{ href: '/trends/', label: 'Trends' },
 		{ href: '/needs-support/', label: 'Needs support' },
 		{ href: '/about/', label: 'How it works' },
 		{ href: '/data/', label: 'Data' },

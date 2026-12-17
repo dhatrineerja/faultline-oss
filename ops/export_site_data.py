@@ -165,6 +165,29 @@ def _key(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name.lower())
 
 
+def export_trends(con: duckdb.DuckDBPyConnection, out: Path, lake: Path) -> None:
+    """Rising downloads, releases after a long silence, launch-year cohorts, the PR funnel."""
+    snapshots = sorted((lake / "pypi" / "downloads").glob("snapshot=*/part.parquet"))
+    if not snapshots:
+        raise SystemExit("no pypi/downloads table in the lake; run faultline.ingestion.downloads")
+    tables = {
+        # at least 100k downloads in the earlier window, so a small package cannot top the list
+        "rising.csv": f"""
+            select d.package, d.last_90_days, d.previous_90_days,
+                round(d.last_90_days / d.previous_90_days, 2) as growth,
+                round(h.score, 1) as score
+            from read_parquet('{snapshots[-1].as_posix()}') as d
+            join health_score as h on h.package = d.package
+            where d.previous_90_days >= 100000 and d.last_90_days >= 1.5 * d.previous_90_days
+            order by growth desc, d.package limit 30""",
+        "returned.csv": "select * from site_returned order by released_on desc, package",
+        "cohorts.csv": "select * from site_cohorts order by cohort = 'Before 2014' desc, cohort",
+        "pr_funnel.csv": "select * from site_pr_funnel order by step",
+    }
+    for name, sql in tables.items():
+        con.execute(f"copy ({sql}) to '{(out / name).as_posix()}' (header, delimiter ',')")
+
+
 def export_criticality(con: duckdb.DuckDBPyConnection, out: Path) -> None:
     """PageRank rank of each tracked package in the dependency graph, for the package pages."""
     from faultline.graph_compute.criticality import ranks
@@ -207,6 +230,7 @@ def main() -> None:
     from faultline.discovery import embed
 
     export_discovery(con, out, lake, embed)
+    export_trends(con, out, lake)
     history_rows = update_history(con, lake, out, args.sync_history, args.upload_history)
     print(f"score history: {history_rows} rows")
     reach = con.execute(
