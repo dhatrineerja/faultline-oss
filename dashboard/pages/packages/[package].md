@@ -35,6 +35,14 @@ where d.package = '${params.package}'
 order by s.score nulls last, name
 ```
 
+```sql weak
+select w.step, w.name, cast(w.tracked as varchar) = 'true' as tracked, w.own_score,
+    max(w.step) over () as steps
+from faultline.weak_links w
+where w.package = '${params.package}'
+order by w.step
+```
+
 ```sql crit
 select criticality_rank, ranked_packages from faultline.criticality
 where package = '${params.package}'
@@ -141,6 +149,20 @@ limit 12
     </ul>
   </div>
 </div>
+
+{#if weak.length > 0}
+<div class="fl-card fl-reveal fl-weak">
+  <div class="head">Weakest link</div>
+  <p class="fl-path">
+    <b>{params.package}</b>
+    {#each weak as w}
+      <span aria-hidden="true">→</span>
+      {#if w.tracked}<a href={'/packages/' + w.name + '/'}>{w.name}</a>{:else}<span>{w.name}</span>{/if}
+    {/each}
+  </p>
+  <p class="fl-note">Of everything this package installs, {weak[weak.length - 1].name} adds the most dependency risk. Its own score, before its dependencies are counted, is {Number(weak[weak.length - 1].own_score).toFixed(1)}. {weak.length === 1 ? 'It is a direct dependency.' : 'It is ' + weak.length + ' steps away, and risk counts for less with each step.'}</p>
+</div>
+{/if}
 
 <div class="fl-call fl-reveal">
 

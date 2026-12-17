@@ -96,6 +96,27 @@ def export_links(con: duckdb.DuckDBPyConnection, out: Path) -> None:
     )
 
 
+def export_weak_links(con: duckdb.DuckDBPyConnection, out: Path) -> None:
+    """The path to the dependency that sets each package's dependency risk, one row per step."""
+    con.execute(
+        f"""
+        copy (
+            with names as (
+                select package, round(own_score, 1) as own_score,
+                    regexp_replace(lower(package), '[-_.]+', '-', 'g') as key
+                from health_score
+            )
+            select a.package, w.step, coalesce(b.package, w.dep) as name,
+                b.package is not null as tracked, b.own_score
+            from int_weak_link as w
+            join names as a on a.key = w.package
+            left join names as b on b.key = w.dep
+            order by 1, 2
+        ) to '{(out / "weak_links.csv").as_posix()}' (header, delimiter ',')
+        """
+    )
+
+
 def export_criticality(con: duckdb.DuckDBPyConnection, out: Path) -> None:
     """PageRank rank of each tracked package in the dependency graph, for the package pages."""
     from faultline.graph_compute.criticality import ranks
@@ -132,6 +153,7 @@ def main() -> None:
         f"to '{(out / 'scores.csv').as_posix()}' (header, delimiter ',')"
     )
     export_links(con, out)
+    export_weak_links(con, out)
     export_criticality(con, out)
     lake = Path(args.lake)
     history_rows = update_history(con, lake, out, args.sync_history, args.upload_history)
