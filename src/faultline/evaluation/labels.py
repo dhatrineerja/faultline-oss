@@ -8,7 +8,7 @@ Packages that already met one of those conditions at c are marked already_abando
 part of the test: there is nothing left to predict. If a package released nothing and its
 repository no longer exists, commits cannot be checked and the label is unknown.
 
-Releases and classifiers come from ClickHouse's public PyPI dataset. Commit activity comes from
+Releases and classifiers come from PyPI (evaluation/pypi_history.py). Commit activity comes from
 GitHub, asked one quarter at a time ("is there a commit by a person between these dates?") and
 cached per repository, so the job can be stopped and resumed.
 
@@ -26,13 +26,12 @@ from pathlib import Path
 import httpx
 
 from faultline.env import load_dotenv, token
-from faultline.evaluation.clickhouse import query
+from faultline.evaluation import pypi_history
 from faultline.evaluation.lists import CACHE, OUT
 
 ROOT = Path(__file__).resolve().parents[3]
 LABELS = ROOT / "data" / "backtest" / "labels.csv"
 ACTIVITY = CACHE / "activity.jsonl"
-INACTIVE = "Development Status :: 7 - Inactive"
 QUARTERS = [date(y, m, 1) for y in range(2022, 2027) for m in (1, 4, 7, 10)][3:]  # 17 edges
 KEEP_IN_RESERVE = 2500  # GraphQL points left for the 30-minute refresh job
 GRAPHQL = "https://api.github.com/graphql"
@@ -183,35 +182,32 @@ def load_activity(repos: list[str]) -> dict[str, dict]:
     return done
 
 
-def load_releases(names: list[str]) -> dict[str, list[tuple[date, bool]]]:
-    path = CACHE / "releases.json"
-    if not path.exists():
-        found: dict[str, list] = {}
-        with httpx.Client(timeout=180) as client:
-            # one row per package, in chunks: the public login caps a result at 10,000 rows
-            for at in range(0, len(names), 500):
-                quoted = ",".join(f"'{n}'" for n in names[at : at + 500])
-                rows = query(
-                    client,
-                    "SELECT key, groupArray(tuple(day, inactive)) AS releases FROM ("
-                    "SELECT replaceRegexpAll(lower(name), '[-_.]+', '-') AS key, version, "
-                    "toString(toDate(min(upload_time))) AS day, "
-                    f"max(has(classifiers, '{INACTIVE}')) AS inactive "
-                    f"FROM pypi.projects WHERE key IN ({quoted}) GROUP BY key, version"
-                    ") GROUP BY key",
-                )
-                for r in rows:
-                    found[r["key"]] = [[d, bool(i)] for d, i in r["releases"]]
-        path.write_text(json.dumps(found), encoding="utf-8")
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    return {k: [(date.fromisoformat(d), i) for d, i in v] for k, v in raw.items()}
+def load_releases(rows: list[dict]) -> dict[str, list[tuple[date, bool]]]:
+    """(day, is_inactive) per release. The Inactive flag is looked up only for the releases that
+    can decide a label: the newest one before each cutoff and before the end of each window."""
+    history = pypi_history.load_releases(sorted({r["package"] for r in rows}))
+    pairs = set()
+    for r in rows:
+        c = date.fromisoformat(r["cutoff"])
+        for day in (c, c.replace(year=c.year + 1)):
+            version = pypi_history.newest_before(history[r["package"]], str(day))
+            if version:
+                pairs.add((r["package"], version))
+    meta = pypi_history.version_meta(pairs)
+    return {
+        name: [
+            (date.fromisoformat(at[:10]), bool((meta.get(f"{name}=={v}") or {}).get("inactive")))
+            for v, at, _ in releases
+        ]
+        for name, releases in history.items()
+    }
 
 
 def main() -> None:
     load_dotenv()
     with OUT.open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
-    releases = load_releases(sorted({r["package"] for r in rows}))
+    releases = load_releases(rows)
     repos = sorted({r["github_repo"] for r in rows})
     activity = load_activity(repos)
     missing = [r for r in repos if r not in activity]

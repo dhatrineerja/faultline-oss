@@ -3,4 +3,4 @@ faultline:
   outputs:
     dev:
       type: duckdb
-      path: ../data/faultline.duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', '../data/faultline.duckdb') }}"

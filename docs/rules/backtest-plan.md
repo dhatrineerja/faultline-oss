@@ -11,9 +11,9 @@ The rules (outcome label, nine cutoffs, tuning split, baselines, 5% warning line
 | Top 2,000 packages as of each cutoff | ClickHouse public PyPI dataset (`pypi.pypi_downloads_per_day`, daily since 2016) | Free, no account, about 2 seconds per cutoff. BigQuery is not needed |
 | Commits, pull requests, issues, releases back to October 2022 | GitHub GraphQL | About 3.3 million items for today's 1,647 repos (estimated from a random sample of 200): about 47,000 points, or 12 hours at 4,000 points an hour |
 | Archived date (outcome) | GitHub `archivedAt` | Available |
-| Release dates and the Inactive classifier at a past date | PyPI release history, per-release classifiers | Available |
+| Release dates and the Inactive classifier at a past date | PyPI's JSON API, with ClickHouse's copy only for packages deleted since (that copy is missing the newest release of about 1 in 8 packages) | Available |
 | Advisories known at a past date | OSV `published` dates | Available |
-| Dependencies at a past date | deps.dev, for the release that was newest at the cutoff | Approximate: the requirements are historical, the resolved versions are today's |
+| Dependencies at a past date | The requirements declared by the release that was newest at the cutoff (PyPI), followed through the packages in that cutoff's list | Approximate: versions are not resolved |
 
 ## Why the historical list matters
 
@@ -42,20 +42,26 @@ Both are done. Lists: `config/backtest/packages.csv`. Labels: `python -m faultli
 
 | Cutoff | At risk | Abandoned within 12 months | Rate | Archived | Marked Inactive | No release or commit |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2023-10-01 | 1,681 | 143 | 8.5% | 28 | 0 | 115 |
-| 2024-01-01 | 1,658 | 142 | 8.6% | 7 | 4 | 131 |
-| 2024-04-01 | 1,654 | 133 | 8.0% | 7 | 4 | 122 |
-| 2024-07-01 | 1,651 | 154 | 9.3% | 12 | 5 | 137 |
-| 2024-10-01 | 1,673 | 152 | 9.1% | 18 | 6 | 128 |
-| 2025-01-01 | 1,653 | 144 | 8.7% | 19 | 1 | 124 |
-| 2025-04-01 | 1,635 | 155 | 9.5% | 10 | 1 | 144 |
-| 2025-07-01 | 1,644 | 168 | 10.2% | 29 | 0 | 139 |
-| 2025-10-01 | 1,659 | 151 | 9.1% | 19 | 0 | 132 |
+| 2023-10-01 | 1,688 | 145 | 8.6% | 28 | 0 | 117 |
+| 2024-01-01 | 1,664 | 142 | 8.5% | 7 | 4 | 131 |
+| 2024-04-01 | 1,660 | 134 | 8.1% | 7 | 4 | 123 |
+| 2024-07-01 | 1,654 | 154 | 9.3% | 12 | 5 | 137 |
+| 2024-10-01 | 1,677 | 153 | 9.1% | 18 | 6 | 129 |
+| 2025-01-01 | 1,658 | 144 | 8.7% | 19 | 1 | 124 |
+| 2025-04-01 | 1,641 | 154 | 9.4% | 10 | 1 | 143 |
+| 2025-07-01 | 1,652 | 167 | 10.1% | 29 | 0 | 138 |
+| 2025-10-01 | 1,666 | 152 | 9.1% | 19 | 0 | 133 |
 
 There are enough positive cases at every cutoff to run the test. Most are the "no release and no commit" kind, so last-commit and release recency will be strong baselines; results should also be reported for the archived and Inactive cases on their own. Cutoffs are a quarter apart with 12-month windows, so they overlap and are not independent samples.
 
+## How step 4 works
+
+`python -m faultline.evaluation.scores --sync` builds, for each cutoff, a copy of the lake as it would have looked that morning (`evaluation/snapshot.py`) and runs the same dbt models that produce the live score on it. No score logic is duplicated. A test adds future pull requests, merges, replies, commits, releases and an archive date to the input and asserts that the snapshot does not change.
+
 ## Known limits, to state in the report
 
+- Whether a commenter counted as a maintainer is GitHub's answer today; past roles are not available.
+- Whether a release is yanked is PyPI's answer today.
 - Items deleted or force-pushed away since then cannot be recovered.
 - Stars at a past date are expensive to rebuild for large repositories; the stars baseline may need event data or a sampled method.
 - OpenSSF Scorecard at a past date depends on what its published history covers.
