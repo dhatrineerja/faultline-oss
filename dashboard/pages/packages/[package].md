@@ -100,7 +100,11 @@ limit 12
     <div class="head">About this score</div>
     {#each p as r}
     <p><span class={'fl-tag ' + (r.status === 'dormant' ? 'dormant' : r.status === 'scored' ? '' : 'muted')}>{r.status}</span>
-    <span class={'fl-tag ' + (r.confidence === 'low' ? 'low' : '')}>{r.confidence} confidence</span></p>
+    <span class={'fl-tag ' + (r.confidence === 'low' ? 'low' : '')}>{r.confidence} confidence</span>
+    {#if String(r.possibly_stable) === 'true'}<span class="fl-tag stable">possibly stable</span>{/if}</p>
+    {#if String(r.possibly_stable) === 'true'}
+    <p class="fl-note"><b>A low score may not be bad news here.</b> The score measures recent maintenance activity. This package is quiet, but {r.dependents_total} tracked packages rely on it, it is not archived and we know of no unfixed security advisory. It may simply be finished.</p>
+    {/if}
     <p class="fl-note">{r.n_components} of 6 activity and release measures available. Archived on GitHub: {r.is_archived}. Marked inactive on PyPI: {r.is_inactive}.</p>
     {/each}
   </div>

@@ -33,7 +33,16 @@ PUBLIC_COLUMNS = """
     round(pct_release_recency, 1) as pct_release_recency,
     round(pct_bus_factor, 1) as pct_bus_factor,
     round(own_score, 1) as own_score, dependencies_total, dependency_risk,
-    dependents_total, dependents_direct, open_advisories
+    dependents_total, dependents_direct, open_advisories,
+    -- A label for the site, not part of the score: quiet, but widely used and with no known problem
+    coalesce(
+        (status = 'dormant' or (score < 50 and release_recency_days > 120))
+        and dependents_total >= 10
+        and not coalesce(is_archived, false)
+        and not coalesce(is_inactive, false)
+        and coalesce(open_advisories, 0) = 0,
+        false
+    ) as possibly_stable
 """
 
 

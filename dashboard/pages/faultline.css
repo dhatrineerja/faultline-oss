@@ -634,3 +634,72 @@ input:focus-visible {
   border-radius: 7px;
   background: var(--fl-blue);
 }
+
+.fl-tag.stable {
+  background: #FFEFB9;
+  color: var(--fl-walnut);
+}
+.fl-check textarea {
+  width: 100%;
+  min-height: 170px;
+  padding: 14px 16px;
+  margin: 18px 0 12px;
+  border: 1.5px solid var(--fl-line);
+  border-radius: 14px;
+  background: #fffdf5;
+  color: var(--fl-walnut);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  resize: vertical;
+}
+.fl-check textarea:focus {
+  outline: none;
+  border-color: var(--fl-blue);
+}
+.fl-check .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.fl-check button,
+.fl-check .file {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--fl-walnut);
+  background: transparent;
+  color: var(--fl-walnut);
+  font-size: 15px;
+  cursor: pointer;
+}
+.fl-check .file input {
+  display: none;
+}
+.fl-check h3 {
+  margin: 28px 0 0;
+}
+.fl-check .via {
+  font-size: 14px;
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* Phones: the menu is one row that scrolls sideways */
+@media (max-width: 640px) {
+  .fl-top nav {
+    display: flex;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    overflow-x: auto;
+    width: 100%;
+    max-width: 100%;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .fl-top nav::-webkit-scrollbar {
+    display: none;
+  }
+  .fl-top nav a {
+    flex: none;
+    white-space: nowrap;
+  }
+}

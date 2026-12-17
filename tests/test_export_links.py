@@ -100,3 +100,54 @@ def test_trends_export_keeps_only_real_growth(tmp_path):
     assert (tmp_path / "rising.csv").read_text().splitlines()[1:] == [
         "rocket,600000,200000,3.0,50.0"
     ]
+
+
+def test_possibly_stable_needs_quiet_widely_used_and_no_known_problem():
+    con = duckdb.connect()
+    base = {
+        "status": "'scored'",
+        "score": "36.0",
+        "release_recency_days": "300",
+        "dependents_total": "17",
+        "is_archived": "false",
+        "is_inactive": "false",
+        "open_advisories": "0",
+    }
+    other = [
+        "repo",
+        "as_of",
+        "formula_version",
+        "confidence",
+        "n_components",
+        "graph_terms_included",
+        "maintainer_activity",
+        "contributor_retention",
+        "responsiveness_hours",
+        "pr_flow",
+        "bus_factor",
+        "pct_maintainer_activity",
+        "pct_contributor_retention",
+        "pct_responsiveness",
+        "pct_pr_flow",
+        "pct_release_recency",
+        "pct_bus_factor",
+        "own_score",
+        "dependencies_total",
+        "dependency_risk",
+        "dependents_direct",
+    ]
+
+    def stable(**change):
+        values = {**base, **change}
+        cols = ", ".join(f"{v} as {k}" for k, v in values.items())
+        rest = ", ".join(f"1 as {k}" for k in other)
+        sql = f"select {ex.PUBLIC_COLUMNS} from (select 'p' as package, {cols}, {rest})"
+        return con.execute(f"select possibly_stable from ({sql})").fetchone()[0]
+
+    assert stable()
+    assert stable(status="'dormant'", score="12.0", release_recency_days="30")
+    assert not stable(release_recency_days="23")
+    assert not stable(score="71.0")
+    assert not stable(dependents_total="3")
+    assert not stable(is_archived="true")
+    assert not stable(open_advisories="2")

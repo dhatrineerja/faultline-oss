@@ -37,6 +37,7 @@
 		if (r.score != null && Number(r.score) >= 60) out.push('health score ' + Number(r.score).toFixed(0));
 		if (r.days != null && Number(r.days) <= 180) out.push('released in the last 6 months');
 		if (Number(r.used_by) >= 5) out.push('used by ' + r.used_by + ' tracked packages');
+		if (String(r.possibly_stable) === 'true') out.push('possibly stable: quiet, but widely relied on');
 		return out;
 	}
 

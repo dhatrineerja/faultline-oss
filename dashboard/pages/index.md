@@ -20,6 +20,11 @@ select * from faultline.meta
 select package from faultline.scores order by package
 ```
 
+```sql hidden
+select avg(case when depth > 1 then 1.0 else 0 end) as share
+from (select package, max(cast(step as integer)) as depth from faultline.weak_links group by 1)
+```
+
 <section class="fl-landing-hero">
   <div class="fl-reveal">
     <p class="num" style="font-family:var(--fl-head);font-weight:500;letter-spacing:.09em;text-transform:uppercase;font-size:14px;color:var(--fl-muted)">Open-source package health</p>
@@ -31,8 +36,9 @@ select package from faultline.scores order by package
       <button type="submit">Look up</button>
     </form>
     <div class="fl-btns">
-      <a class="fl-btn" href="/needs-support/">See what needs support</a>
-      <a class="fl-btn alt" href="/about/">How the score works</a>
+      <a class="fl-btn" href="/check/">Check my project</a>
+      <a class="fl-btn alt" href="/search/">Find a package for a job</a>
+      <a class="fl-btn alt" href="/trends/">See what's trending</a>
     </div>
   </div>
   <div class="fl-art fl-reveal d2"><img src="/img/hero.svg" alt="A chain of packages where the last one has a crack" /></div>
@@ -45,7 +51,7 @@ select package from faultline.scores order by package
     <p>left-pad, Log4Shell, the xz backdoor. Each one was a story about <b>who maintains a package</b> and what it quietly depends on, not about how many people liked it.</p>
     <p>A package can look perfect on its own page and still lean on a project nobody has touched in a year.</p>
   </div>
-  <div class="fl-art"><div class="fl-stat" style="padding:40px"><div class="fl-big">3</div><div class="l">levels down is where the weak link usually hides</div></div></div>
+  <div class="fl-art"><div class="fl-stat" style="padding:40px"><div class="fl-big"><Value data={hidden} column=share fmt="0%" /></div><div class="l">of the time, a package's weakest link is a dependency of a dependency: something you never chose</div></div></div>
 </section>
 
 <section class="fl-chapter flip fl-reveal">
@@ -97,7 +103,8 @@ select package from faultline.scores order by package
 Free to use and share with credit, under CC BY 4.0.
 
 <div class="fl-btns">
-  <a class="fl-btn" href="/packages/">Search packages</a>
+  <a class="fl-btn" href="/check/">Check my project</a>
+  <a class="fl-btn alt" href="/search/">Search packages</a>
   <a class="fl-btn alt" href="/about/">How the score works</a>
   <a class="fl-btn alt" href="/overview/">Overview</a>
 </div>
