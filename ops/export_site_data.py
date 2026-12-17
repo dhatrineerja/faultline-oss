@@ -7,6 +7,7 @@ Run from the repository root:  .venv/Scripts/python ops/export_site_data.py
 """
 
 import argparse
+import csv
 import json
 import sys
 from datetime import UTC, datetime
@@ -95,6 +96,25 @@ def export_links(con: duckdb.DuckDBPyConnection, out: Path) -> None:
     )
 
 
+def export_criticality(con: duckdb.DuckDBPyConnection, out: Path) -> None:
+    """PageRank rank of each tracked package in the dependency graph, for the package pages."""
+    from faultline.graph_compute.criticality import ranks
+
+    links = con.execute("select package, dep from int_dep_depth where depth = 1").fetchall()
+    names = {
+        key: name
+        for name, key in con.execute(
+            "select package, regexp_replace(lower(package), '[-_.]+', '-', 'g') from health_score"
+        ).fetchall()
+    }
+    ranked = ranks(links, set(names))
+    with (out / "criticality.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["package", "criticality_rank", "ranked_packages"])
+        for key, rank in sorted(ranked.items(), key=lambda kv: (kv[1], kv[0])):
+            writer.writerow([names[key], rank, len(ranked)])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sync-history", action="store_true", help="fetch the saved history first")
@@ -112,6 +132,7 @@ def main() -> None:
         f"to '{(out / 'scores.csv').as_posix()}' (header, delimiter ',')"
     )
     export_links(con, out)
+    export_criticality(con, out)
     lake = Path(args.lake)
     history_rows = update_history(con, lake, out, args.sync_history, args.upload_history)
     print(f"score history: {history_rows} rows")

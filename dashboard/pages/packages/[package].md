@@ -12,10 +12,10 @@ select * from faultline.meta
 ```
 
 ```sql history
-select cast(as_of as date) as as_of, cast(score as double) as score
+select strftime(cast(as_of as date), '%d %b %Y') as day, cast(score as double) as score
 from faultline.score_history
 where package = '${params.package}'
-order by 1
+order by cast(as_of as date)
 ```
 
 ```sql parts
@@ -33,6 +33,11 @@ from faultline.dependencies d
 left join faultline.scores s on s.package = d.dependency
 where d.package = '${params.package}'
 order by s.score nulls last, name
+```
+
+```sql crit
+select criticality_rank, ranked_packages from faultline.criticality
+where package = '${params.package}'
 ```
 
 ```sql used_by
@@ -74,7 +79,7 @@ limit 12
 
 {#if history.length > 1}
 <div class="fl-card fl-reveal">
-<LineChart data={history} x=as_of y=score yMin=0 yMax=100 yAxisTitle="Score" markers=true />
+<LineChart data={history} x=day sort=false y=score yMin=0 yMax=100 yAxisTitle="Score" markers=true />
 </div>
 {:else}
 <div class="fl-card fl-reveal fl-trend">
@@ -120,6 +125,9 @@ limit 12
   <div class="fl-card">
     <div class="head">Used by</div>
     {#each p as r}
+    {#each crit as k}
+    <p><b>Criticality: #{k.criticality_rank}</b> <span class="fl-note">of {k.ranked_packages} packages that others depend on. Ranked with PageRank, so being used by widely used packages counts for more. Not part of the health score.</span></p>
+    {/each}
     {#if Number(r.dependents_total) > 0}
     <p class="fl-note">{r.dependents_total} tracked {Number(r.dependents_total) === 1 ? 'package has' : 'packages have'} it in their dependency tree, {r.dependents_direct} directly. Most widely used of the direct ones:</p>
     {:else}
