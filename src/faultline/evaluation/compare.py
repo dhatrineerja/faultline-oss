@@ -178,7 +178,7 @@ def load(cutoff: date, labels: dict, stars: dict) -> list[dict]:
             label=label,
             abandoned=label != "healthy",
             commit_days=commits.get(repo),
-            stars=(stars.get(repo) or {}).get(str(cutoff)),
+            stars=stars.get(repo),
         )
         rows.append(row)
     return rows
@@ -198,7 +198,7 @@ def signals(tuned: dict[str, float]) -> dict[str, Callable[[dict], float]]:
         "Faultline v1 without vulnerabilities": faultline_risk({**v1, "open_vulnerabilities": 0}),
         "Time since last commit": lambda r: NEVER if r["commit_days"] is None else r["commit_days"],
         "Time since last release": release,
-        "Fewest stars": lambda r: NEVER if r["stars"] is None else -r["stars"],
+        "Fewest stars (today's count)": lambda r: NEVER if r["stars"] is None else -r["stars"],
     }
 
 
@@ -213,7 +213,7 @@ def report(by_cutoff: dict[date, list[dict]], tuned: dict[str, float]) -> dict:
         }
     if not any(r["stars"] is not None for rows in by_cutoff.values() for r in rows):
         for c in out["cutoffs"].values():
-            del c["signals"]["Fewest stars"]
+            del c["signals"]["Fewest stars (today's count)"]
     for name in next(iter(out["cutoffs"].values()))["signals"]:
         each = [c["signals"][name] for c in out["cutoffs"].values()]
         out["mean"][name] = {

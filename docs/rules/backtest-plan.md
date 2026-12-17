@@ -63,7 +63,7 @@ There are enough positive cases at every cutoff to run the test. Most are the "n
 - Whether a commenter counted as a maintainer is GitHub's answer today; past roles are not available.
 - Whether a release is yanked is PyPI's answer today.
 - Items deleted or force-pushed away since then cannot be recovered.
-- Stars at a past date are expensive to rebuild for large repositories; the stars baseline may need event data or a sampled method.
+- Stars at a past date cannot be obtained (GitHub does not list other repositories' stargazers, and the public event archive has multi-year gaps), so the stars baseline uses today's count. That includes stars given after each cutoff and, if anything, flatters the baseline.
 - OpenSSF Scorecard at a past date depends on what its published history covers.
 - About 1 in 10 of today's repositories was created after October 2023 and cannot appear in the early cutoffs.
 - The dependency-risk and vulnerability terms were switched on in December 2026, after the formula was written but before any backtest was run. Results are reported with and without each.

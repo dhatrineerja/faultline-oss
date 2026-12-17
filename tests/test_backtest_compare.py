@@ -61,7 +61,10 @@ def test_the_stars_row_is_left_out_until_there_are_star_counts():
         for i in range(25)
     ]
     result = c.report({c.REPORT[0]: rows}, c.v1_weights())
-    assert "Fewest stars" not in result["mean"] and "Time since last commit" in result["mean"]
+    assert (
+        "Fewest stars (today's count)" not in result["mean"]
+        and "Time since last commit" in result["mean"]
+    )
 
 
 def test_tuning_never_does_worse_than_v1_on_the_training_data():

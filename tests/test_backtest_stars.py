@@ -1,31 +1,16 @@
-from faultline.evaluation.stars import count_before
+import pytest
+
+from faultline.evaluation.stars import parse
 
 
-def pages_of(times):
-    return lambda n: times[(n - 1) * 100 : n * 100]
+def test_counts_and_deleted_repositories():
+    body = {
+        "data": {"r0": {"stargazerCount": 42}, "r1": None},
+        "errors": [{"type": "NOT_FOUND"}],
+    }
+    assert parse(["a/a", "b/b"], body) == {"a/a": 42, "b/b": None}
 
 
-TIMES = [f"2024-01-01T{i:05d}" for i in range(250)] + [f"2025-06-01T{i:05d}" for i in range(130)]
-
-
-def test_counts_stars_before_a_date_across_pages():
-    assert count_before("2025-01-01", 4, pages_of(TIMES)) == 250
-
-
-def test_no_stars_yet():
-    assert count_before("2023-01-01", 4, pages_of(TIMES)) == 0
-
-
-def test_all_stars_before_the_date():
-    assert count_before("2026-01-01", 4, pages_of(TIMES)) == 380
-
-
-def test_a_repository_with_no_stars():
-    assert count_before("2025-01-01", 0, pages_of([])) == 0
-
-
-def test_beyond_what_github_will_page_through():
-    def page(n):
-        return ["2020-01-01T00:00:00"] * 100
-
-    assert count_before("2025-01-01", 900, page) is None
+def test_any_other_error_is_not_recorded_as_a_missing_repository():
+    with pytest.raises(RuntimeError):
+        parse(["a/a"], {"data": {"r0": None}, "errors": [{"type": "RATE_LIMITED"}]})
