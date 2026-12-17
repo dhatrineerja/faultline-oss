@@ -5,7 +5,7 @@
 | **Project** | Faultline (open-source package health and supply-chain risk) |
 | **Author and owner** | Dhatri Neerja |
 | **Date** | 2 November 2026 |
-| **Status** | Stage 0 done. Stage 1 passes, with documented exceptions (one GitHub-side `startup_failure` the owner ruled out; one event-id collision); state coverage re-measured on 16 December after the re-read: 1,644 repos. Stage 2 built (dbt models, 32 tests, score v1). Stage 3 built: incremental refresh every 30 minutes, weekly PyPI reload, themed site (Evidence, Vercel) with a scroll-story landing page, a derived CC BY 4.0 scores dataset (private until the owner publishes it), weekly Hugging Face history squash, daily rolling claims check (all five claims pass on 16 December), alert test passed. Scores are as of 15 December. Open: the owner's two publishing steps (make the scores dataset public, set `PUBLISH_SITE`) and a first run to confirm the Vercel secrets. |
+| **Status** | Stages 0 to 4 built (17 December 2026). Stage 1 passes, with documented exceptions (one GitHub-side `startup_failure` the owner ruled out; one event-id collision). Incremental refresh every 30 minutes; weekly PyPI, deps.dev and OSV reloads. Score v1 has all eight terms, including dependency risk and open vulnerabilities (a penalty only). The derived CC BY 4.0 scores dataset is public. The site is built and its first Vercel deploy is being finished. Next: the Stage 6 backtest ([plan](docs/rules/backtest-plan.md)), then Stage 5 search and recommendation. |
 
 Stages 1 and 2 are built; everything from Stage 3 onward is still a plan. Costs, limits and timelines for stages not yet built are planning estimates, and the items in [section 17](#17-open-items) must be confirmed before they are relied on. GH Archive is not used for live data because it was measured and found incomplete (see sections 9 and 14).
 
@@ -249,6 +249,15 @@ Layer 8, Operations, spans the whole system: alerts, secrets management, CI and 
 ## 11. Roadmap
 
 **Order of the remaining work (owner, 17 December 2026):** the backtest (Stage 6) comes next, and search and recommendation (Stage 5) follows it. Stage numbers are unchanged.
+
+To do once the backtest has results:
+
+- Rewrite the pitch report around the results: add a results slide, state how many abandoned packages the score caught and missed, and how it compares with stars, last commit and last release
+- Only then add any "predicts" or "early warning" wording, to the pitch, the site and the README
+- Update the weights and formula version everywhere if tuning changes them
+- Re-measure the dated claims on the pitch's measured-results slide
+- Decide whether to show the shared-maintainer count on package pages
+- Put the backtest results on the site
 
 Work proceeds through eight stages, and a stage starts only when the previous checkpoint passes. Stages 1 to 3 form the minimum shippable product, but that alone matches existing tools, so the knowledge graph in Stage 4 is a required stage. Week estimates assume 10 to 15 hours a week.
 

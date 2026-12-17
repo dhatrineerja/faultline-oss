@@ -76,8 +76,8 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
   <div class="in">
     <p class="brand">Faultline</p>
     <p class="sub">Find the hidden risk in open-source dependencies before something breaks.</p>
-    <p class="meta">Project pitch report for technical reviewers &nbsp;|&nbsp; Dhatri Neerja &nbsp;|&nbsp; 15 December 2026</p>
-    <p class="meta">Status: Stages 0 to 2 built; the Stage 3 dashboard is built but not yet published</p>
+    <p class="meta">Project pitch report for technical reviewers &nbsp;|&nbsp; Dhatri Neerja &nbsp;|&nbsp; 17 December 2026</p>
+    <p class="meta">Status: Stages 0 to 4 built and the scores dataset is public; the backtest is next</p>
   </div>
 </section>
 
@@ -208,7 +208,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
       <p style="font-size:19px"><b>Disciplined.</b> The weights have not changed since the first commit. Moving any of them by up to 30% barely moves the ranking (rank correlation 0.99 or higher).</p>
     </div>
   </div>
-  <div class="src">Formula v1 weights. Dependency risk and open vulnerabilities arrive in Stage 4; until then the other weights are rescaled to 100%.</div>
+  <div class="src">Formula v1 weights. All eight signals are live since 17 December 2026. Open vulnerabilities count only against a package with an unfixed advisory. Weights of the signals a package has are rescaled to 100%.</div>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>7</span></div>
 </section>
 
@@ -286,7 +286,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
     <tr><td>Orchestration</td><td>GitHub Actions cron</td><td>No server to run, but it starts late</td><td>Airflow or Dagster</td></tr>
     <tr><td>Processing</td><td>DuckDB + dbt</td><td>Filtered data fits on one machine</td><td>Warehouse or Spark</td></tr>
     <tr><td>Lake</td><td>Parquet on Hugging Face</td><td>Permanent, columnar, versioned</td><td>Object storage + Iceberg</td></tr>
-    <tr><td>Graph</td><td>Neo4j AuraDB Free</td><td>Readable multi-hop path queries</td><td>Paid Neo4j or Memgraph</td></tr>
+    <tr><td>Graph</td><td>DuckDB and NetworkX</td><td>The measured graph is small (2,127 packages, 5,460 links)</td><td>Neo4j or Memgraph</td></tr>
     <tr><td>Search</td><td>pgvector on Neon</td><td>Vectors and filters in one query</td><td>Dedicated vector database</td></tr>
     <tr><td>Serving</td><td>FastAPI, Evidence</td><td>Typed API; static site survives failures</td><td>Cloud Run, Superset</td></tr>
   </table>
@@ -332,16 +332,16 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
 <!-- 12 -->
 <section class="s" style="padding-top:34px">
   <p class="eyebrow">The roadmap</p>
-  <h1 style="margin-bottom:10px">Stages 0 to 2 are built, and Stage 3, the live MVP, is built but not yet published</h1>
+  <h1 style="margin-bottom:10px">Stages 0 to 4 are built; the backtest comes next, then search and recommendation</h1>
   <div class="rm">
     <div class="h">Stage</div><div class="h">Week 0 to 13 (upper estimate)</div><div class="h">Gate to pass</div>
     <div class="nm"><span>0 Setup and definitions<em>Done</em></span></div><div class="tr"><i style="left:0;width:7.7%"></i></div><div>Definitions committed before data is examined; limits confirmed</div>
     <div class="nm"><span>1 Ingestion pipeline<em>Built; passes with one exception</em></span></div><div class="tr"><i style="left:7.7%;width:15.4%"></i></div><div>7-day week measured (363 of 364 runs); one GitHub-side failure ruled out as not ours; re-runs give identical row counts</div>
     <div class="nm"><span>2 Models and score v1<em>Built</em></span></div><div class="tr"><i style="left:23.1%;width:15.4%"></i></div><div>32 dbt tests pass; every mapped package scored (95% needed)</div>
-    <div class="nm"><span>3 Dashboard and alerts (MVP)<em>Built; not published</em></span></div><div class="tr"><i class="m" style="left:38.5%;width:7.7%"></i></div><div>Built and tested in CI; public URL and the deliberate-failure alert test still to do</div>
-    <div class="nm"><span>4 Knowledge graph<em>Planned</em></span></div><div class="tr"><i class="g" style="left:46.2%;width:15.4%"></i></div><div>Risk queries work for every package; under 80% of the graph cap</div>
-    <div class="nm"><span>5 Search, recommendation<em>Planned</em></span></div><div class="tr"><i class="g" style="left:61.6%;width:15.4%"></i></div><div>20 test queries give sensible top 3s, with traceable reasons</div>
-    <div class="nm"><span>6 Backfill and backtest<em>Planned</em></span></div><div class="tr"><i class="g" style="left:77%;width:15.4%"></i></div><div>Results published for all baselines, with and without the graph</div>
+    <div class="nm"><span>3 Dashboard and alerts (MVP)<em>Built; site deploying</em></span></div><div class="tr"><i class="m" style="left:38.5%;width:7.7%"></i></div><div>Built, tested in CI, alert test passed; scores dataset public; public URL being finished</div>
+    <div class="nm"><span>4 Knowledge graph<em>Built</em></span></div><div class="tr"><i class="g" style="left:46.2%;width:15.4%"></i></div><div>Dependency trees for 1,963 of 2,000 packages; dependency risk and vulnerabilities in the score</div>
+    <div class="nm"><span>5 Search, recommendation<em>After the backtest</em></span></div><div class="tr"><i class="g" style="left:61.6%;width:15.4%"></i></div><div>20 test queries give sensible top 3s, with traceable reasons</div>
+    <div class="nm"><span>6 Backfill and backtest<em>Next</em></span></div><div class="tr"><i class="g" style="left:77%;width:15.4%"></i></div><div>Results published for all baselines, with and without the graph</div>
     <div class="nm"><span>7 Launch and write-up<em>Planned</em></span></div><div class="tr"><i style="left:92.4%;width:7.6%"></i></div><div>A newcomer understands the project from the README in 5 minutes</div>
   </div>
   <div class="src" style="bottom:40px">Grey: foundations. Teal: MVP. Red: the differentiators. Assumes 10 to 15 hours a week; estimates total 11 to 13 weeks.</div>
@@ -393,9 +393,9 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
     <div class="card"><p class="big" style="color:var(--teal)">$0</p><p>running cost so far, all on free tiers</p></div>
   </div>
   <p style="font-weight:600;font-size:23px;margin-bottom:10px">What happens next</p>
-  <p style="font-size:21px;margin-bottom:7px">1. Finish the re-read after the December rate-limit problem so events are complete again.</p>
-  <p style="font-size:21px;margin-bottom:7px">2. Publish the dashboard, and run the deliberate-failure alert test.</p>
-  <p style="font-size:21px;margin-bottom:7px">3. Make the derived scores dataset (CC BY 4.0, already built) public, then publish the site.</p>
+  <p style="font-size:21px;margin-bottom:7px">1. Backtest: would the score have warned about packages that were later abandoned?</p>
+  <p style="font-size:21px;margin-bottom:7px">2. Search and recommendation: find a healthy package for a described need.</p>
+  <p style="font-size:21px;margin-bottom:7px">3. Launch and write up the results, including the misses.</p>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>15</span></div>
 </section>
 
@@ -423,21 +423,21 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
   <p class="eyebrow">Speaker notes</p>
   <h1 style="font-size:28px;margin-bottom:14px">What to say on each slide (about 12 minutes in total)</h1>
   <div class="notes">
-    <div><b>1. Title (20 sec)</b>Say the name, then the one-line pitch. State that Stages 0 to 2 are built and that the Stage 3 dashboard is built but not yet published.</div>
+    <div><b>1. Title (20 sec)</b>Say the name, then the one-line pitch. State that Stages 0 to 4 are built and the backtest is next.</div>
     <div><b>2. The problem (1 min)</b>Open with: "How do you decide a library is safe? Most of us check the stars." Walk through the three incidents quickly. The point is the pattern, not the details.</div>
     <div><b>3. The need (40 sec)</b>Pick the group closest to your audience and speak to it directly. Mention regulation only as a tailwind.</div>
     <div><b>4. The gap (1 min)</b>Be fair to these tools, since they are good at what they do. Say "in our survey" when making the claim, and note the features will be re-checked.</div>
     <div><b>5. The idea (40 sec)</b>Four verbs: track, map, recommend, prove. Stress that the fourth is the unusual one. Say that 1,996 packages are scored today.</div>
-    <div><b>6. Core insight (1 min 15 sec)</b>This is the key slide, so slow down. Follow the chain left to right, land on Package D, and explain why risk 32 comes from three levels down. Make clear the example is invented and that the graph is built in Stage 4.</div>
+    <div><b>6. Core insight (1 min 15 sec)</b>This is the key slide, so slow down. Follow the chain left to right, land on Package D, and explain why risk 32 comes from three levels down. Make clear the example is invented; the real graph and dependency risk are built.</div>
     <div><b>7. The score (45 sec)</b>Do not read the bars. Point to the red one, say it is what others lack, then give the "weights have not changed" line.</div>
     <div><b>8. Recommendation (45 sec)</b>Read the example need aloud. Explain that templates were chosen over an LLM because an explanation must not invent a reason.</div>
     <div><b>9. Architecture (1 min 15 sec)</b>Read it top down. Three ideas: one lake as the truth, one copy per access pattern, and visitors only read copies. Say which layers exist today.</div>
     <div><b>10. Design choices (45 sec)</b>Show the thinking, not the logos. Pick one row, then the Kafka answer. Say that the free scheduler started late and an outside trigger now fixes it.</div>
     <div><b>11. The proof (1 min 15 sec)</b>Say plainly that there are no backtest results yet, and share the early warning: last commit alone beat the score on a rough test. Explain "tune early, report late", and why the definition is committed before looking at data.</div>
-    <div><b>12. Roadmap (45 sec)</b>Gates matter more than dates. Stages 0 to 2 are built and the MVP is built but unpublished; the differentiators follow.</div>
-    <div><b>13. Demo points (45 sec)</b>Describe the story you will show. Do not imply any of it runs today.</div>
+    <div><b>12. Roadmap (45 sec)</b>Gates matter more than dates. Stages 0 to 4 are built, including the graph; the backtest is next.</div>
+    <div><b>13. Demo points (45 sec)</b>Describe the story you will show. Be clear that search, recommendation and the backtest do not run yet.</div>
     <div><b>14. Risks (45 sec)</b>Name the operational problems first (the scheduler, the December storage limit and the rate limit), because they are measured and not guessed. Close on the maintainers line, since it shows judgment.</div>
-    <div><b>15. Summary (30 sec)</b>Repeat the opening line about stars, give the three numbers (all measured), and name publishing the dashboard as the next step.</div>
+    <div><b>15. Summary (30 sec)</b>Repeat the opening line about stars, give the three numbers (all measured), and name the backtest as the next step.</div>
     <div><b>16. Measured results (1 min 30 sec)</b>Read the table, then the three open problems. Say plainly that one claim failed after the December outage and what fixed it.</div>
   </div>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>17</span></div>
