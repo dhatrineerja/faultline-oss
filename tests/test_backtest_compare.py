@@ -64,6 +64,7 @@ def test_the_stars_row_is_left_out_until_there_are_star_counts():
         row(
             i == 0,
             package=f"p{i}",
+            repo=f"o/p{i}",
             event=None,
             stars=None,
             commit_days=i,
@@ -72,7 +73,7 @@ def test_the_stars_row_is_left_out_until_there_are_star_counts():
         )
         for i in range(25)
     ]
-    result = c.report({c.REPORT[0]: rows}, c.v1_weights())
+    result = c.report({c.REPORT[0]: rows}, c.v1_weights(), resamples=20)
     assert (
         "Fewest stars (today's count)" not in result["mean"]
         and "Time since last commit" in result["mean"]
@@ -150,3 +151,20 @@ def test_recommended_packages_are_compared_with_everyone():
         "all": 4,
         "all_abandoned": 0.5,
     }
+
+
+def test_intervals_separate_a_useful_signal_from_a_useless_one():
+    rows = [
+        {"repo": f"o/{i}", "abandoned": i < 30, "good": 100 - i, "useless": 0} for i in range(400)
+    ]
+    named = {c.V1: lambda r: r["good"], "coin": lambda r: r["useless"]}
+    out = c.uncertainty({c.REPORT[0]: rows}, named, resamples=200)
+    assert c.verdict(*out["coin"]["v1_minus_precision"]) == "Faultline is better"
+    same = c.uncertainty({c.REPORT[0]: rows}, {c.V1: named["coin"], "twin": named["coin"]}, 100)
+    assert c.verdict(*same["twin"]["v1_minus_precision"]) == "too close to call"
+
+
+def test_verdict_needs_the_whole_interval_on_one_side():
+    assert c.verdict(0.01, 0.2) == "Faultline is better"
+    assert c.verdict(-0.2, -0.01) == "Faultline is worse"
+    assert c.verdict(-0.01, 0.2) == "too close to call"

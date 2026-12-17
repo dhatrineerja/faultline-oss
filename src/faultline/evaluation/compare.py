@@ -338,7 +338,78 @@ def scorecard_comparison(by_cutoff: dict[date, list[dict]], tuned: dict[str, flo
     return out
 
 
-def report(by_cutoff: dict[date, list[dict]], tuned: dict[str, float]) -> dict:
+V1 = "Faultline (v1, as published)"
+RESAMPLES = 2000
+
+
+def interval(values: list[float]) -> tuple[float, float]:
+    """The middle 95% of the values."""
+    ordered = sorted(values)
+    last = len(ordered) - 1
+    return ordered[round(0.025 * last)], ordered[round(0.975 * last)]
+
+
+def uncertainty(
+    by_cutoff: dict[date, list[dict]],
+    named: dict[str, Callable[[dict], float]],
+    resamples: int = RESAMPLES,
+    seed: int = 11,
+) -> dict[str, dict]:
+    """95% bootstrap intervals for every signal, and for v1 minus that signal.
+
+    Whole repositories are resampled, with all their cutoffs together, because the same repository
+    appears at several cutoffs. Every signal is measured on the same resample, so the differences
+    are paired."""
+    repos = sorted({r["repo"] for rows in by_cutoff.values() for r in rows})
+    prepared = [
+        (
+            [r["repo"] for r in rows],
+            [r["abandoned"] for r in rows],
+            {n: [f(r) for r in rows] for n, f in named.items()},
+        )
+        for rows in by_cutoff.values()
+    ]
+    rng = random.Random(seed)
+    draws: dict[str, dict[str, list[float]]] = {n: {"precision": [], "pr_auc": []} for n in named}
+    for _ in range(resamples):
+        times = dict.fromkeys(repos, 0)
+        for repo in rng.choices(repos, k=len(repos)):
+            times[repo] += 1
+        sums = {n: [0.0, 0.0] for n in named}
+        for owners, bad, risks in prepared:
+            index = [i for i, repo in enumerate(owners) for _ in range(times[repo])]
+            if not index:
+                continue
+            b = [bad[i] for i in index]
+            k = max(1, round(BUDGET * len(index)))
+            for n, values in risks.items():
+                v = [values[i] for i in index]
+                sums[n][0] += precision_at(v, b, k)[0] / len(prepared)
+                sums[n][1] += average_precision(v, b) / len(prepared)
+        for n, (precision, area) in sums.items():
+            draws[n]["precision"].append(precision)
+            draws[n]["pr_auc"].append(area)
+    out = {}
+    for n, d in draws.items():
+        out[n] = {"precision": interval(d["precision"]), "pr_auc": interval(d["pr_auc"])}
+        if n != V1:
+            for m in ("precision", "pr_auc"):
+                gap = [a - b for a, b in zip(draws[V1][m], d[m], strict=True)]
+                out[n][f"v1_minus_{m}"] = interval(gap)
+    return out
+
+
+def verdict(low: float, high: float) -> str:
+    if low > 0:
+        return "Faultline is better"
+    if high < 0:
+        return "Faultline is worse"
+    return "too close to call"
+
+
+def report(
+    by_cutoff: dict[date, list[dict]], tuned: dict[str, float], resamples: int = RESAMPLES
+) -> dict:
     out: dict = {"cutoffs": {}, "mean": {}}
     for cutoff, rows in by_cutoff.items():
         out["cutoffs"][str(cutoff)] = {
@@ -359,6 +430,8 @@ def report(by_cutoff: dict[date, list[dict]], tuned: dict[str, float]) -> dict:
         out["lead_time"][name] = lead_time(by_cutoff, signals(tuned)[name])
     out["scorecard"] = scorecard_comparison(by_cutoff, tuned)
     out["recommendations"] = recommendation_check(by_cutoff)
+    named = {n: f for n, f in signals(tuned).items() if n in out["mean"]}
+    out["uncertainty"] = uncertainty(by_cutoff, named, resamples)
     out["base_rate"] = statistics.mean(
         c["abandoned"] / c["at_risk"] for c in out["cutoffs"].values()
     )
@@ -381,6 +454,25 @@ def markdown(result: dict, tuned: dict[str, float]) -> str:
     ]
     for name, m in result["mean"].items():
         lines.append(f"| {name} | {m['precision']:.1%} | {m['recall']:.1%} | {m['pr_auc']:.3f} |")
+    lines += [
+        "",
+        "## How sure we are",
+        "",
+        "95% intervals from resampling whole repositories. Faultline (v1) is called better or worse "
+        + "than a signal only if the interval for the difference in warnings that were right does "
+        + "not include zero.",
+        "",
+        "| Signal | Warnings that were right | Faultline v1 minus this signal | Verdict |",
+        "| --- | --- | --- | --- |",
+    ]
+    for name, u in result["uncertainty"].items():
+        low, high = u["precision"]
+        gap = u.get("v1_minus_precision")
+        if gap:
+            cells = f"{100 * gap[0]:+.1f} to {100 * gap[1]:+.1f} points | {verdict(*gap)}"
+        else:
+            cells = "|"
+        lines.append(f"| {name} | {low:.1%} to {high:.1%} | {cells} |")
     lines += ["", "## Each cutoff, warnings that were right", ""]
     lines.append("| Signal | " + " | ".join(cutoffs) + " |")
     lines.append("| --- |" + " --- |" * len(cutoffs))

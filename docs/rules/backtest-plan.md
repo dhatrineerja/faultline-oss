@@ -66,6 +66,8 @@ There are enough positive cases at every cutoff to run the test. Most are the "n
 
 **Second test: did recommended packages stay healthy?** A package counts as recommended at a cutoff if its published v1 score then was 60 or more and it had none of the search page's cautions that can be known for a past date: dormant, no release in two years, or an unfixed advisory. Reported as the share of recommended packages abandoned within 12 months, next to the same share for all at-risk packages, pooled over the four reporting cutoffs.
 
+**How sure we are.** Every signal's warning accuracy is reported with a 95% interval from 2,000 bootstrap resamples of whole repositories (all cutoffs of a repository are drawn together, because they are not independent). The headline comparison is precision at the 5% warning line, on the four reporting cutoffs. Faultline v1 is called better than a signal only if the 95% interval of the paired difference (v1 minus the signal) lies entirely above zero, worse only if it lies entirely below, and otherwise "too close to call". This rule was fixed on 17 December 2026, before any results existed.
+
 ## Known limits, to state in the report
 
 - Whether a commenter counted as a maintainer is GitHub's answer today; past roles are not available.
