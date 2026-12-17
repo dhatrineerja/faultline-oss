@@ -16,6 +16,7 @@
 		{ href: '/overview/', label: 'Overview' },
 		{ href: '/search/', label: 'Search' },
 		{ href: '/check/', label: 'Check my project' },
+		{ href: '/teams/', label: 'For teams' },
 		{ href: '/packages/', label: 'Packages' },
 		{ href: '/trends/', label: 'Trends' },
 		{ href: '/needs-support/', label: 'Needs support' },

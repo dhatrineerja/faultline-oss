@@ -703,3 +703,7 @@ input:focus-visible {
     white-space: nowrap;
   }
 }
+
+@media print {
+  .fl-top, .fl-foot { display: none !important; }
+}
