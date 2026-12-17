@@ -7,7 +7,8 @@ four. Ties at the edge of a warning list get their expected share, so no signal 
 from how ties happen to be ordered.
 
 Needs data/backtest/labels.csv (evaluation/labels.py), one scores file per cutoff
-(evaluation/scores.py) and the star counts (evaluation/stars.py). Writes data/backtest/results.md, results.json and tuned_weights.json.
+(evaluation/scores.py), the star counts (evaluation/stars.py) and the past OpenSSF Scorecard scores
+(evaluation/scorecard.py). Writes data/backtest/results.md, results.json and tuned_weights.json.
 
   python -m faultline.evaluation.compare
 """
@@ -20,13 +21,14 @@ import statistics
 import sys
 import tomllib
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import duckdb
 
+from faultline.evaluation import pypi_history, scorecard
 from faultline.evaluation import stars as star_counts
-from faultline.evaluation.labels import is_bot
+from faultline.evaluation.labels import ACTIVITY, is_bot
 from faultline.evaluation.lists import CUTOFFS
 from faultline.sources.pypi_packages import CONFIG_DIR
 
@@ -119,6 +121,64 @@ def measure(rows: list[dict], risk: Callable[[dict], float]) -> dict:
     }
 
 
+def lead_time(by_cutoff: dict[date, list[dict]], risk: Callable[[dict], float]) -> dict:
+    """How far ahead the correct warnings came: for each abandoned package on at least one warning
+    list, the time from the first cutoff that warned about it to the day it was abandoned. Ties at
+    the edge of a list are broken by package name, for this figure only."""
+    first: dict[str, int] = {}
+    for cutoff, rows in sorted(by_cutoff.items()):
+        k = max(1, round(BUDGET * len(rows)))
+        for r in sorted(rows, key=lambda r: (-risk(r), r["package"]))[:k]:
+            if r["abandoned"] and r["event"] and risk(r) != NEVER:
+                first.setdefault(r["package"], (r["event"] - cutoff).days)
+    months = [days / 30.44 for days in first.values()]
+    return {"packages": len(months), "median_months": statistics.median(months) if months else None}
+
+
+def abandoned_on(
+    label: str,
+    cutoff: date,
+    archived: date | None,
+    inactive: date | None,
+    quiet_days: list[int | None],
+) -> date | None:
+    """The day a package counts as abandoned: its archive date, its first Inactive release, or
+    12 months after its last release or commit."""
+    if label == "abandoned_archived":
+        return archived
+    if label == "abandoned_inactive":
+        return inactive
+    known = [d for d in quiet_days if d is not None]
+    if label == "abandoned_silent" and known:
+        return max(cutoff, cutoff - timedelta(days=min(known)) + timedelta(days=365))
+    return None
+
+
+def archive_dates() -> dict[str, date]:
+    rows = (json.loads(line) for line in ACTIVITY.read_text(encoding="utf-8").splitlines())
+    return {r["repo"]: date.fromisoformat(r["archived"]) for r in rows if r["archived"]}
+
+
+def inactive_dates(cutoff: date, packages: list[str]) -> dict[str, date]:
+    """The first release marked Inactive on or after the cutoff, for the few packages that have one."""
+    if not packages:
+        return {}
+    end = str(cutoff.replace(year=cutoff.year + 1))
+    history = pypi_history.load_releases(sorted(packages))
+    inside = {
+        p: sorted((at[:10], v) for v, at, _ in history[p] if str(cutoff) <= at[:10] < end)
+        for p in packages
+    }
+    meta = pypi_history.version_meta({(p, v) for p, rs in inside.items() for _, v in rs})
+    out = {}
+    for p, rs in inside.items():
+        for day, v in rs:
+            if (meta.get(f"{p}=={v}") or {}).get("inactive"):
+                out[p] = date.fromisoformat(day)
+                break
+    return out
+
+
 def tune(training: list[list[dict]], tries: int = 1500, seed: int = 7) -> dict[str, float]:
     """The weights with the best mean PR-AUC on the training cutoffs. v1 is the first candidate."""
     start = v1_weights()
@@ -158,7 +218,7 @@ def last_commit_days(cutoff: date) -> dict[str, int]:
     return {repo: (cutoff - day).days for repo, day in last.items()}
 
 
-def load(cutoff: date, labels: dict, stars: dict) -> list[dict]:
+def load(cutoff: date, labels: dict, stars: dict, scans: dict) -> list[dict]:
     """The at-risk packages of one cutoff with their label and every signal's raw value."""
     path = WORK / "scores" / f"{cutoff}.csv"
     with duckdb.connect() as con:
@@ -166,6 +226,15 @@ def load(cutoff: date, labels: dict, stars: dict) -> list[dict]:
         columns = [d[0] for d in cursor.description]
         scored = {r[0]: dict(zip(columns, r, strict=True)) for r in cursor.fetchall()}
     commits = last_commit_days(cutoff)
+    archived = archive_dates()
+    inactive = inactive_dates(
+        cutoff,
+        [
+            p
+            for (d, p), (_, lab) in labels.items()
+            if d == str(cutoff) and lab == "abandoned_inactive"
+        ],
+    )
     rows = []
     for (day, package), (repo, label) in labels.items():
         if day != str(cutoff) or label not in AT_RISK:
@@ -179,6 +248,15 @@ def load(cutoff: date, labels: dict, stars: dict) -> list[dict]:
             abandoned=label != "healthy",
             commit_days=commits.get(repo),
             stars=stars.get(repo),
+            scorecard=scans.get((str(cutoff), repo)),
+            package=package,
+            event=abandoned_on(
+                label,
+                cutoff,
+                archived.get(repo),
+                inactive.get(package),
+                [commits.get(repo), row["release_recency_days"]],
+            ),
         )
         rows.append(row)
     return rows
@@ -202,6 +280,35 @@ def signals(tuned: dict[str, float]) -> dict[str, Callable[[dict], float]]:
     }
 
 
+def scorecard_risk(row: dict) -> float:
+    return NEVER if row["scorecard"] is None else -row["scorecard"]
+
+
+def scorecard_comparison(by_cutoff: dict[date, list[dict]], tuned: dict[str, float]) -> dict | None:
+    """Every signal again, on only the packages that have a Scorecard scan from before the cutoff.
+    Scorecard cannot warn about a package it never scanned, so the full table would be unfair to it.
+    """
+    covered = {
+        c: [r for r in rows if r.get("scorecard") is not None] for c, rows in by_cutoff.items()
+    }
+    if not all(covered.values()):
+        return None
+    every = {"OpenSSF Scorecard": scorecard_risk, **signals(tuned)}
+    out: dict = {
+        "coverage": statistics.mean(len(covered[c]) / len(by_cutoff[c]) for c in by_cutoff),
+        "base_rate": statistics.mean(
+            sum(r["abandoned"] for r in rows) / len(rows) for rows in covered.values()
+        ),
+        "mean": {},
+    }
+    for name, f in every.items():
+        each = [measure(rows, f) for rows in covered.values()]
+        out["mean"][name] = {
+            m: statistics.mean(e[m] for e in each) for m in ("precision", "recall", "pr_auc")
+        }
+    return out
+
+
 def report(by_cutoff: dict[date, list[dict]], tuned: dict[str, float]) -> dict:
     out: dict = {"cutoffs": {}, "mean": {}}
     for cutoff, rows in by_cutoff.items():
@@ -214,11 +321,14 @@ def report(by_cutoff: dict[date, list[dict]], tuned: dict[str, float]) -> dict:
     if not any(r["stars"] is not None for rows in by_cutoff.values() for r in rows):
         for c in out["cutoffs"].values():
             del c["signals"]["Fewest stars (today's count)"]
+    out["lead_time"] = {}
     for name in next(iter(out["cutoffs"].values()))["signals"]:
         each = [c["signals"][name] for c in out["cutoffs"].values()]
         out["mean"][name] = {
             m: statistics.mean(e[m] for e in each) for m in ("precision", "recall", "pr_auc")
         }
+        out["lead_time"][name] = lead_time(by_cutoff, signals(tuned)[name])
+    out["scorecard"] = scorecard_comparison(by_cutoff, tuned)
     out["base_rate"] = statistics.mean(
         c["abandoned"] / c["at_risk"] for c in out["cutoffs"].values()
     )
@@ -247,6 +357,37 @@ def markdown(result: dict, tuned: dict[str, float]) -> str:
     for name in result["mean"]:
         cells = [f"{result['cutoffs'][c]['signals'][name]['precision']:.1%}" for c in cutoffs]
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "## How far ahead",
+        "",
+        "For each abandoned package that was on a warning list: the time from the first cutoff that "
+        + "warned about it to the day it was abandoned (archived, marked Inactive, or 12 months "
+        + "after its last release or commit).",
+        "",
+        "| Signal | Abandoned packages warned about | Median months ahead |",
+        "| --- | --- | --- |",
+    ]
+    for name, t in result["lead_time"].items():
+        ahead = "n/a" if t["median_months"] is None else f"{t['median_months']:.1f}"
+        lines.append(f"| {name} | {t['packages']} | {ahead} |")
+    card = result["scorecard"]
+    if card:
+        lines += [
+            "",
+            "## Against OpenSSF Scorecard",
+            "",
+            f"Scorecard published a scan from before the cutoff for {card['coverage']:.0%} of the "
+            + "packages. Every signal is measured again on those packages only. A random warning "
+            + f"list would be right {card['base_rate']:.1%} of the time here.",
+            "",
+            "| Signal | Warnings that were right | Abandoned packages caught | PR-AUC |",
+            "| --- | --- | --- | --- |",
+        ]
+        for name, m in card["mean"].items():
+            lines.append(
+                f"| {name} | {m['precision']:.1%} | {m['recall']:.1%} | {m['pr_auc']:.3f} |"
+            )
     lines += ["", "## Tuned weights", "", "| Part | v1 | Tuned |", "| --- | --- | --- |"]
     for part, value in v1_weights().items():
         lines.append(f"| {part} | {value:g} | {tuned[part]:g} |")
@@ -271,15 +412,18 @@ def main() -> None:
             (r["cutoff"], r["package"]): (r["github_repo"], r["label"]) for r in csv.DictReader(f)
         }
     stars = star_counts.load()
+    scans = scorecard.load()
+    if not scans:
+        print("no Scorecard scans yet (evaluation.scorecard); leaving it out", file=sys.stderr)
     if not stars:
         print("no star counts yet (evaluation.stars); leaving the stars row out", file=sys.stderr)
 
     print("tuning on the first five cutoffs", file=sys.stderr)
-    tuned = tune([load(c, labels, stars) for c in TUNE])
+    tuned = tune([load(c, labels, stars, scans) for c in TUNE])
     (WORK / "tuned_weights.json").write_text(json.dumps(tuned, indent=2), encoding="utf-8")
     print("weights saved; opening the last four cutoffs", file=sys.stderr)
 
-    result = report({c: load(c, labels, stars) for c in REPORT}, tuned)
+    result = report({c: load(c, labels, stars, scans) for c in REPORT}, tuned)
     (WORK / "results.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     text = markdown(result, tuned)
     (WORK / "results.md").write_text(text, encoding="utf-8")

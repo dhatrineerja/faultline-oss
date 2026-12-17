@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 import pytest
 
 from faultline.evaluation import compare as c
@@ -57,7 +59,15 @@ def test_an_unscored_package_is_never_warned_on():
 
 def test_the_stars_row_is_left_out_until_there_are_star_counts():
     rows = [
-        row(i == 0, stars=None, commit_days=i, release_recency_days=i, label="healthy")
+        row(
+            i == 0,
+            package=f"p{i}",
+            event=None,
+            stars=None,
+            commit_days=i,
+            release_recency_days=i,
+            label="healthy",
+        )
         for i in range(25)
     ]
     result = c.report({c.REPORT[0]: rows}, c.v1_weights())
@@ -80,3 +90,41 @@ def test_tuning_never_does_worse_than_v1_on_the_training_data():
         )
 
     assert fit(tuned) >= fit(c.v1_weights())
+
+
+def test_the_day_a_package_counts_as_abandoned():
+    cut = date(2025, 1, 1)
+    archived, inactive = date(2025, 3, 2), date(2025, 6, 7)
+    assert c.abandoned_on("abandoned_archived", cut, archived, None, []) == archived
+    assert c.abandoned_on("abandoned_inactive", cut, None, inactive, []) == inactive
+    # last commit 100 days ago, last release 300 days ago: the commit is the last sign of life
+    silent = c.abandoned_on("abandoned_silent", cut, None, None, [100, 300])
+    assert silent == cut + timedelta(days=265)
+    assert c.abandoned_on("abandoned_silent", cut, None, None, [None, None]) is None
+    assert c.abandoned_on("healthy", cut, None, None, [10, 10]) is None
+
+
+def test_lead_time_counts_from_the_first_correct_warning():
+    def rows(risky):
+        out = [row(False, package=f"p{i}", event=None, risk=0) for i in range(20)]
+        out[0] = row(True, package=risky, event=date(2025, 10, 1), risk=9)
+        return out
+
+    by_cutoff = {date(2025, 4, 1): rows("same"), date(2025, 1, 1): rows("same")}
+    result = c.lead_time(by_cutoff, lambda r: r["risk"])
+    assert result["packages"] == 1
+    assert result["median_months"] == pytest.approx(273 / 30.44)
+
+
+def test_scorecard_is_compared_only_on_the_packages_it_scanned():
+    rows = [
+        row(i == 0, stars=1, commit_days=i, release_recency_days=i, scorecard=float(i))
+        for i in range(10)
+    ] + [
+        row(True, stars=1, commit_days=1, release_recency_days=1, scorecard=None) for _ in range(10)
+    ]
+    result = c.scorecard_comparison({c.REPORT[0]: rows}, c.v1_weights())
+    assert result["coverage"] == 0.5 and result["base_rate"] == 0.1
+    assert result["mean"]["OpenSSF Scorecard"]["precision"] == 1.0
+    unscanned = [{**r, "scorecard": None} for r in rows]
+    assert c.scorecard_comparison({c.REPORT[0]: unscanned}, c.v1_weights()) is None

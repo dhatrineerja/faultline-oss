@@ -58,12 +58,18 @@ There are enough positive cases at every cutoff to run the test. Most are the "n
 
 `python -m faultline.evaluation.scores --sync` builds, for each cutoff, a copy of the lake as it would have looked that morning (`evaluation/snapshot.py`) and runs the same dbt models that produce the live score on it. No score logic is duplicated. A test adds future pull requests, merges, replies, commits, releases and an archive date to the input and asserts that the snapshot does not change.
 
+## Two measures fixed on 17 December 2026, before any results existed
+
+**OpenSSF Scorecard baseline.** For each at-risk package at each of the four reporting cutoffs we ask Scorecard's API for its scan of one of the repository's 15 newest commits before the cutoff, and use the first scan that was itself run before the cutoff (`evaluation/scorecard.py`). A lower score is more worrying. Scorecard has no scan for many packages, so it gets its own table: every signal measured again on only the packages that have one, with the coverage stated.
+
+**Lead time.** For each abandoned package that appears on a signal's warning list at one or more reporting cutoffs: the time from the first of those cutoffs to the day the package counts as abandoned, which is its archive date, its first release marked Inactive, or 12 months after its last release or commit by a person. Reported as the median in months, next to the number of packages it is based on.
+
 ## Known limits, to state in the report
 
 - Whether a commenter counted as a maintainer is GitHub's answer today; past roles are not available.
 - Whether a release is yanked is PyPI's answer today.
 - Items deleted or force-pushed away since then cannot be recovered.
 - Stars at a past date cannot be obtained (GitHub does not list other repositories' stargazers, and the public event archive has multi-year gaps), so the stars baseline uses today's count. That includes stars given after each cutoff and, if anything, flatters the baseline.
-- OpenSSF Scorecard at a past date depends on what its published history covers.
+- OpenSSF Scorecard at a past date exists only for packages and commits it happened to scan; its comparison is on that subset.
 - About 1 in 10 of today's repositories was created after October 2023 and cannot appear in the early cutoffs.
 - The dependency-risk and vulnerability terms were switched on in December 2026, after the formula was written but before any backtest was run. Results are reported with and without each.

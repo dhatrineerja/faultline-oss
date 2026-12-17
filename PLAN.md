@@ -250,6 +250,19 @@ Layer 8, Operations, spans the whole system: alerts, secrets management, CI and 
 
 **Order of the remaining work (owner, 17 December 2026):** the backtest (Stage 6) comes next, and search and recommendation (Stage 5) follows it. Stage numbers are unchanged.
 
+Still to build to match the original report (compared on 17 December 2026; owner asked for all of them):
+
+- [ ] Backtest: OpenSSF Scorecard baseline, and lead time ("flagged X months ahead"), both fixed before any results are seen
+- [ ] Package pages: show the weakest link in the dependency tree as a path (A, then B, then C)
+- [ ] README: related-work table (deps.dev, ecosyste.ms, OpenSSF Scorecard and others)
+- [ ] Search and recommendation, with reasons
+- [ ] Suggested alternatives for a package
+- [ ] Licence conflicts in the dependency tree
+- [ ] Rising packages, and anomaly flags
+- [ ] Cohorts and funnels on the dashboard
+- [ ] Second backtest, after the recommender exists: did recommended packages stay healthy?
+- [ ] Resume bullets with measured numbers (DuckDB and NetworkX, not Neo4j)
+
 To do once the backtest has results:
 
 - Rewrite the pitch report around the results: add a results slide, state how many abandoned packages the score caught and missed, and how it compares with stars, last commit and last release
