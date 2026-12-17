@@ -30,7 +30,7 @@ If deps.dev has not analysed the newest release yet, the loader tries the next t
 ## Decisions (owner approved, 16 December 2026)
 
 1. **Dependencies outside the tracked set:** left out of dependency risk. The share skipped (about 6% of links) is reported, not hidden.
-2. **Maintainers in the graph:** counts per package only, computed in the private pipeline. No person nodes in any public store. People are never named or ranked.
+2. **Maintainers in the graph:** counts per package only, computed in the private pipeline. No person nodes in any public store. People are never named or ranked. The shared-maintainer count (`int_shared_maintainers`) stays private for now: not on the site, not in the public dataset, not in the score. Decide on showing it after the backtest (owner, 17 December 2026).
 3. **Where the graph lives:** a DuckDB table plus NetworkX (computed offline). No Neo4j: the graph is about 4% of the free cap and nothing needs to be kept awake.
 4. **Packages with no dependencies (747):** dependency risk is zero by definition, so they get full health on that term.
 
