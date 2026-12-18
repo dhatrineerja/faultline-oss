@@ -51,6 +51,7 @@ Health scores for about 2,000 widely used PyPI packages that have a GitHub repos
 | `dependencies_total` | Packages in its dependency tree (direct and indirect), from deps.dev |
 | `dependency_risk` | 0 to 100, higher is riskier: the worst own score among tracked dependencies, discounted by 0.6 per extra step; 0 when there are none |
 | `dependents_total`, `dependents_direct` | Tracked packages that have it in their tree, and that depend on it directly |
+| `possibly_stable` | True for a package that is quiet (dormant, or a score under 50 with no release in 120 days) but used by 10 or more tracked packages, not archived or inactive, and with no unfixed advisory. A label for reading the score; it is not part of it |
 | `open_advisories` | Unfixed security advisories (OSV: PyPI and GitHub Advisory sources) affecting the newest release. One or more lowers the score; none leaves it unchanged |
 | `pct_*` | Each measure's 0 to 100 position among the tracked packages (100 is best) |
 

@@ -20,7 +20,7 @@ flowchart LR
     LAKE[(Private lake<br/>Parquet files on Hugging Face)]
 
     subgraph build[Site build, after each good refresh]
-        DBT[DuckDB + dbt<br/>models, 33 data tests,<br/>health score v1]
+        DBT[DuckDB + dbt<br/>models, 38 data tests,<br/>health score v1]
         NX[NetworkX<br/>criticality, weakest link]
         EMB[fastembed<br/>similar packages]
         EXP[Export<br/>package-level CSVs only]

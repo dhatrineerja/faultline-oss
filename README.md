@@ -9,9 +9,11 @@ Stars measure popularity. Faultline measures whether a package is being looked a
 ## What you can do with it
 
 - **Check a package before you adopt it.** Every one of about 2,000 popular PyPI packages has a 0 to 100 health score, broken down into the measures behind it. For example, [`requests`](https://faultline-umber.vercel.app/packages/requests/).
-- **See what it depends on**, with the weakest dependencies first.
+- **Find a package for a job.** [Search](https://faultline-umber.vercel.app/search/) describes what each result matches and what to be careful about, such as an archived project.
+- **Check your own project.** Paste a `requirements.txt` into [Check my project](https://faultline-umber.vercel.app/check/), or give [For teams](https://faultline-umber.vercel.app/teams/) a GitHub organisation or your dependency files for one report across all your repos, with a dependency map and a PDF. It runs in your browser and nothing you paste is uploaded.
+- **See what it depends on**, with the weakest dependencies first, and the path to the weakest link of all.
 - **See who depends on it**, and how critical it is to the rest of the ecosystem.
-- **Find packages that could use support**, on the [needs support](https://faultline-umber.vercel.app/needs-support/) page.
+- **Find packages that could use support**, on the [needs support](https://faultline-umber.vercel.app/needs-support/) page, and see what is moving on the [trends](https://faultline-umber.vercel.app/trends/) page.
 - **Use the data.** Scores are published as CSV and Parquet under CC BY 4.0.
 
 ## The score

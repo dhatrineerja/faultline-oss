@@ -27,6 +27,18 @@ Each measure is turned into a 0 to 100 position among the tracked packages, then
 - **17 December 2026: open vulnerabilities added** as a penalty. Only the few packages with an unfixed advisory on their newest release moved, by 1 to 4 points.
 - **17 December 2026: dependency risk added.** It was part of the formula from the start and was waiting for dependency data. Scores moved by about 11 points on average when it was switched on, without the projects themselves changing, so compare scores from before and after this date with care. The score without this measure is in the [data download](/data/) as `own_score`.
 
+## What else is on the site
+
+None of these change a score.
+
+- **Search** matches your words against each package's name, description and keywords, then orders by match, health and how widely it is used. Each result says why it is there and lists cautions such as "archived on GitHub". It is keyword search, so it can miss a package whose description does not use your words. A written check of it is in the [repository](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/search-check.md).
+- **Similar packages** are found by comparing what packages say about themselves. They may not be drop-in replacements.
+- **Possibly stable** marks a package that is quiet but widely relied on, not archived and with no unfixed advisory that we know of. Its score is low because the score measures recent activity, and a finished package has little. This is a label for reading the score, not an adjustment to it.
+- **Weakest link** shows the path to the dependency that adds the most risk to a package.
+- **Licences worth checking** flags a permissively licensed package whose dependency tree includes GPL or AGPL code. It is read automatically from PyPI metadata and is not legal advice.
+- **Trends** lists packages whose downloads are rising, packages released again after two or more years of silence, packages by launch year, and what happens to pull requests.
+- **Check my project** and **For teams** run in your browser. The one step that sends anything out is the optional lookup of your pinned versions on OSV, and it only runs when you press the button.
+
 ## Statuses
 
 - **Scored**: enough data. Confidence is "normal" with four or more measures, "low" with two or three.
@@ -37,6 +49,7 @@ Each measure is turned into a 0 to 100 position among the tracked packages, then
 
 - Scores support decisions. They do not replace a security review, and they are not a prediction for any one package.
 - Maintainer concentration describes a package, never a ranking of people. No individual is named.
+- Faultline covers the 2,000 most downloaded Python packages. Anything else is reported as not checked.
 - Small projects with few pull requests are scored on fewer measures and swing more.
 
 ## Data credits

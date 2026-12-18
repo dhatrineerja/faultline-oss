@@ -45,4 +45,5 @@ Only package-level results are published. The raw event data holds GitHub userna
 | open_advisories | Unfixed security advisories affecting the newest release |
 | dependencies_total | Packages in its dependency tree |
 | dependents_total, dependents_direct | Tracked packages that depend on it, anywhere in their tree and directly |
+| possibly_stable | true for a package that is quiet but widely relied on, not archived and with no unfixed advisory. A label for reading the score, not part of it |
 | as_of, formula_version | The day the scores cover and the formula used |
