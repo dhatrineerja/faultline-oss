@@ -99,3 +99,17 @@ def test_optional_and_group_dependencies_count():
         '[dependency-groups]\nlint=["mypy==1.10"]\n'
     )
     assert check.parse("pyproject.toml", text) == {"httpx", "pytest", "ruff", "mypy"}
+
+
+def test_chat_message_only_when_something_stands_out():
+    row = {"package": "oldlib", "score": "20", "status": "inactive", "as_of": "2026-12-17"}
+    quiet = check.scan({".": {"oldlib"}}, {})
+    assert check.chat_message(quiet, "2026-12-17") == ""
+    result = check.scan({".": {"oldlib"}}, {"oldlib": row})
+    msg = check.chat_message(result, "2026-12-17", "me/repo")
+    assert "oldlib" in msg and "not proof" in msg and "me/repo" in msg
+
+
+def test_webhook_refuses_plain_http_and_never_raises():
+    assert check.post_webhook("http://example.com/x", "hi") is False
+    assert check.post_webhook("https://localhost:9/none", "hi") is False

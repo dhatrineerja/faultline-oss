@@ -17,6 +17,9 @@ inputs:
   open-issue:
     description: On other events, keep one open issue up to date with the full report. Needs issues write permission.
     default: "false"
+  webhook-url:
+    description: A Slack or Discord incoming-webhook URL, kept in a repository secret. When set, a short message is posted if anything is worth a look. Nothing is sent otherwise.
+    default: ""
   data-url:
     description: Where to read the scores from. The default is the public Faultline dataset.
     default: https://huggingface.co/datasets/dhatrineerja/faultline-scores/resolve/main/scores.csv
@@ -32,6 +35,7 @@ runs:
       env:
         FAULTLINE_FAIL_ON: ${{ inputs.fail-on }}
         FAULTLINE_DATA: ${{ inputs.data-url }}
+        FAULTLINE_WEBHOOK: ${{ inputs.webhook-url }}
         EVENT: ${{ github.event_name }}
         BASE_REF: ${{ github.base_ref }}
       run: |
@@ -40,6 +44,7 @@ runs:
           git fetch --no-tags --depth=1 origin "$BASE_REF" || true
           args+=(--base "origin/$BASE_REF")
         fi
+        [ -n "$FAULTLINE_WEBHOOK" ] && args+=(--webhook-env FAULTLINE_WEBHOOK)
         [ -n "$FAULTLINE_FAIL_ON" ] && args+=(--fail-on "$FAULTLINE_FAIL_ON")
         set +e
         python "${{ github.action_path }}/faultline_check.py" "${args[@]}"

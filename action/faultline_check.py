@@ -16,6 +16,8 @@ verdict, and it says nothing about the people who maintain a package.
 import argparse
 import csv
 import io
+import json
+import os
 import re
 import subprocess
 import sys
@@ -235,6 +237,38 @@ def markdown(result: dict, as_of: str, heading: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def chat_message(result: dict, as_of: str, label: str = "") -> str:
+    """A short plain-text message for chat tools. Empty when nothing is worth a look."""
+    if not result["worth"]:
+        return ""
+    head = f"Faultline{' (' + label + ')' if label else ''}: {len(result['worth'])} of {result['tracked']} tracked packages are worth a look (scores as of {as_of})."
+    lines = [head]
+    for t in result["worth"][:10]:
+        name = t["row"]["package"]
+        reasons = "; ".join(text for _, text in t["findings"])
+        lines.append(f"- {name} ({SITE}/packages/{name}/): {reasons}")
+    if len(result["worth"]) > 10:
+        lines.append(f"- and {len(result['worth']) - 10} more")
+    lines.append("A reason to look, not proof something is wrong.")
+    return "\n".join(lines)
+
+
+def post_webhook(url: str, message: str) -> bool:
+    """POST the message as JSON. `text` is read by Slack and Mattermost, `content` by Discord.
+    The URL is a secret: it is never printed."""
+    if not url.startswith("https://"):
+        print("Webhook skipped: the URL must start with https://", file=sys.stderr)
+        return False
+    body = json.dumps({"text": message, "content": message[:1900]}).encode()
+    req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20):
+            return True
+    except (OSError, ValueError) as exc:  # a failed chat message must not fail the build
+        print(f"Webhook failed: {type(exc).__name__}", file=sys.stderr)
+        return False
+
+
 def collect(root: Path, base: str | None) -> dict[str, set[str]]:
     """Packages per project folder. With `base`, only those not present in that git ref."""
     projects: dict[str, set[str]] = {}
@@ -258,6 +292,11 @@ def main() -> int:
     ap.add_argument(
         "--fail-on", default="", help=f"comma list of {', '.join(CATEGORIES)}; exit 1 on any"
     )
+    ap.add_argument(
+        "--webhook-env",
+        default="",
+        help="name of an environment variable that holds a chat webhook URL (Slack, Discord)",
+    )
     args = ap.parse_args()
 
     bad = set(filter(None, (c.strip() for c in args.fail_on.split(",")))) - set(CATEGORIES)
@@ -277,6 +316,10 @@ def main() -> int:
     if args.out:
         args.out.write_text(text, encoding="utf-8")
     print(text or "No dependencies found.")
+    if args.webhook_env and os.environ.get(args.webhook_env):
+        message = chat_message(result, as_of, os.environ.get("GITHUB_REPOSITORY", ""))
+        if message and post_webhook(os.environ[args.webhook_env], message):
+            print("Sent a chat message.")
     wanted = {c.strip() for c in args.fail_on.split(",") if c.strip()}
     hit = [t for t in result["worth"] if wanted & {c for c, _ in t["findings"]}]
     if hit:

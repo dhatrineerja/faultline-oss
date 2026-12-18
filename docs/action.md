@@ -45,3 +45,15 @@ On pull requests it only looks at packages the pull request adds, so it does not
 `fail-on` accepts `archived`, `inactive`, `advisory`, `low-activity`. The default is empty, so the check never fails a build on its own.
 
 Run it locally: `python action/faultline_check.py --root . --out report.md`.
+
+## Chat message (Slack or Discord)
+
+Keep an incoming-webhook URL in a repository secret and pass it in:
+
+```yaml
+- uses: dhatrineerja/faultline-oss/action@main
+  with:
+    webhook-url: ${{ secrets.FAULTLINE_WEBHOOK }}
+```
+
+A short message is posted only when something is worth a look. The URL is never printed, must start with `https://`, and a failed post never fails your build. Faultline stores nothing: the message goes from your job straight to your chat tool.
