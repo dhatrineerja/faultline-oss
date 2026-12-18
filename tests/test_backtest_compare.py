@@ -168,3 +168,37 @@ def test_verdict_needs_the_whole_interval_on_one_side():
     assert c.verdict(0.01, 0.2) == "Faultline is better"
     assert c.verdict(-0.2, -0.01) == "Faultline is worse"
     assert c.verdict(-0.01, 0.2) == "too close to call"
+
+
+def test_alive_means_activity_in_the_last_90_days():
+    assert c.alive({"commit_days": 10, "release_recency_days": 900})
+    assert c.alive({"commit_days": None, "release_recency_days": 90})
+    assert not c.alive({"commit_days": 120, "release_recency_days": 400})
+    assert not c.alive({"commit_days": None, "release_recency_days": None})
+
+
+def test_stress_tests_remove_the_packages_the_label_gives_away():
+    def make(i, label, quiet):
+        days = 400 if quiet else 10
+        return row(
+            label != "healthy",
+            package=f"p{i}",
+            repo=f"o/p{i}",
+            label=label,
+            commit_days=days,
+            release_recency_days=days,
+            stars=None,
+            event=None,
+        )
+
+    rows = (
+        [make(i, "abandoned_silent", True) for i in range(10)]  # quiet already, then silent
+        + [make(100 + i, "healthy", True) for i in range(10)]
+        + [make(200, "abandoned_archived", False)]
+        + [make(300 + i, "healthy", False) for i in range(30)]
+    )
+    out = c.stress_tests({c.REPORT[0]: rows}, c.v1_weights())
+    assert out["looked_alive"]["abandoned"] == 1  # only the archived one was still alive
+    assert out["by_outcome"]["Archived on GitHub"]["abandoned"] == 1
+    assert out["by_outcome"]["Marked Inactive on PyPI"] is None  # none to measure
+    assert "Stress tests" in "\n".join(c.stress_markdown(out))

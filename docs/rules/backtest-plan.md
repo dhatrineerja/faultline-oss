@@ -68,6 +68,8 @@ There are enough positive cases at every cutoff to run the test. Most are the "n
 
 **How sure we are.** Every signal's warning accuracy is reported with a 95% interval from 2,000 bootstrap resamples of whole repositories (all cutoffs of a repository are drawn together, because they are not independent). The headline comparison is precision at the 5% warning line, on the four reporting cutoffs. Faultline v1 is called better than a signal only if the 95% interval of the paired difference (v1 minus the signal) lies entirely above zero, worse only if it lies entirely below, and otherwise "too close to call". This rule was fixed on 17 December 2026, before any results existed.
 
+**Two stress tests, added on 18 December 2026 before any results existed.** The outcome "abandoned" includes "no release and no commit for a year", and the score and the baselines read release and commit activity, so a signal can look good by restating the label. The report therefore also gives (1) every signal on only the packages that looked alive at the cutoff, meaning a commit by a person or a release in the 90 days before it, and (2) every signal against each outcome on its own: archived, marked Inactive, and silent. Archived and Inactive are decisions by a person, not counts of quiet. The 5% warning budget is applied to each subset. These are reported next to the main table and do not replace it. A signal that wins the main table and loses the "looked alive" test is mostly reading the label.
+
 ## Known limits, to state in the report
 
 - Whether a commenter counted as a maintainer is GitHub's answer today; past roles are not available.

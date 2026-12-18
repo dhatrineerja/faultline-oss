@@ -309,6 +309,61 @@ def recommendation_check(by_cutoff: dict[date, list[dict]]) -> dict:
     }
 
 
+def alive(row: dict) -> bool:
+    """A commit by a person or a release in the 90 days before the cutoff."""
+    days = [d for d in (row["commit_days"], row["release_recency_days"]) if d is not None]
+    return bool(days) and min(days) <= 90
+
+
+OUTCOMES = {
+    "Archived on GitHub": "abandoned_archived",
+    "Marked Inactive on PyPI": "abandoned_inactive",
+    "No release or commit for the year": "abandoned_silent",
+}
+
+
+def subset_means(
+    by_cutoff: dict[date, list[dict]], keep: Callable[[dict], bool], tuned: dict[str, float]
+) -> dict | None:
+    """Every signal again on the packages that pass `keep`, at the same 5% warning budget.
+    Cutoffs with no abandoned package left in the subset are skipped, since nothing can be measured."""
+    parts = []
+    for rows in by_cutoff.values():
+        part = [r for r in rows if keep(r)]
+        if sum(r["abandoned"] for r in part):
+            parts.append(part)
+    if not parts:
+        return None
+    out: dict = {
+        "packages": statistics.mean(len(p) for p in parts),
+        "abandoned": sum(r["abandoned"] for p in parts for r in p),
+        "base_rate": statistics.mean(sum(r["abandoned"] for r in p) / len(p) for p in parts),
+        "mean": {},
+    }
+    for name, f in signals(tuned).items():
+        each = [measure(p, f) for p in parts]
+        out["mean"][name] = {
+            m: statistics.mean(e[m] for e in each) for m in ("precision", "recall", "pr_auc")
+        }
+    return out
+
+
+def stress_tests(by_cutoff: dict[date, list[dict]], tuned: dict[str, float]) -> dict:
+    """Tests the outcome definition cannot help with. "Abandoned" includes "no release and no commit
+    for a year", which is close to what the score and the simple baselines read, so a signal could
+    look good just by restating the label. Here the packages that were already quiet at the cutoff
+    are removed, and the outcomes decided by a person (archived, marked Inactive) are scored apart."""
+    out: dict = {
+        "looked_alive": subset_means(by_cutoff, alive, tuned),
+        "by_outcome": {},
+    }
+    for title, label in OUTCOMES.items():
+        out["by_outcome"][title] = subset_means(
+            by_cutoff, lambda r, label=label: r["label"] in ("healthy", label), tuned
+        )
+    return out
+
+
 def scorecard_risk(row: dict) -> float:
     return NEVER if row["scorecard"] is None else -row["scorecard"]
 
@@ -430,12 +485,59 @@ def report(
         out["lead_time"][name] = lead_time(by_cutoff, signals(tuned)[name])
     out["scorecard"] = scorecard_comparison(by_cutoff, tuned)
     out["recommendations"] = recommendation_check(by_cutoff)
+    out["stress"] = stress_tests(by_cutoff, tuned)
     named = {n: f for n, f in signals(tuned).items() if n in out["mean"]}
     out["uncertainty"] = uncertainty(by_cutoff, named, resamples)
     out["base_rate"] = statistics.mean(
         c["abandoned"] / c["at_risk"] for c in out["cutoffs"].values()
     )
     return out
+
+
+def stress_markdown(stress: dict) -> list[str]:
+    def table(block: dict) -> list[str]:
+        rows = [
+            "| Signal | Warnings that were right | Abandoned packages caught | PR-AUC |",
+            "| --- | --- | --- | --- |",
+        ]
+        for name, m in block["mean"].items():
+            rows.append(
+                f"| {name} | {m['precision']:.1%} | {m['recall']:.1%} | {m['pr_auc']:.3f} |"
+            )
+        return rows
+
+    lines = [
+        "",
+        "## Stress tests",
+        "",
+        'The outcome "abandoned" includes no release and no commit for a year, which is close to '
+        + "what the score and the simple baselines read. These two views remove that advantage.",
+    ]
+    block = stress["looked_alive"]
+    if block:
+        lines += [
+            "",
+            "### Only packages that looked alive at the cutoff",
+            "",
+            "Packages with a commit by a person or a release in the 90 days before the cutoff. "
+            + f"About {block['packages']:,.0f} packages per cutoff, {block['abandoned']} abandoned "
+            + f"in all. A random warning list would be right {block['base_rate']:.1%} of the time.",
+            "",
+            *table(block),
+        ]
+    for title, block in stress["by_outcome"].items():
+        if block:
+            lines += [
+                "",
+                f"### Outcome: {title}",
+                "",
+                f"{block['abandoned']} abandoned packages across the four cutoffs, compared with the "
+                + "packages that stayed healthy. A random warning list would be right "
+                + f"{block['base_rate']:.1%} of the time.",
+                "",
+                *table(block),
+            ]
+    return lines
 
 
 def markdown(result: dict, tuned: dict[str, float]) -> str:
@@ -510,6 +612,7 @@ def markdown(result: dict, tuned: dict[str, float]) -> str:
             lines.append(
                 f"| {name} | {m['precision']:.1%} | {m['recall']:.1%} | {m['pr_auc']:.3f} |"
             )
+    lines += stress_markdown(result["stress"])
     rec = result["recommendations"]
     if rec["recommended"]:
         lines += [
