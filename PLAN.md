@@ -261,7 +261,7 @@ Still to build to match the original report (compared on 17 December 2026; owner
 - [x] Rising packages, and anomaly flags
 - [x] Cohorts and funnels on the dashboard
 - [x] Second backtest (code and definition ready, runs with the first): did recommended packages stay healthy?
-- [ ] Resume bullets with measured numbers (DuckDB and NetworkX, not Neo4j)
+- [x] Resume bullets (given in chat; add the backtest result when it exists) with measured numbers (DuckDB and NetworkX, not Neo4j)
 
 To do once the backtest has results:
 

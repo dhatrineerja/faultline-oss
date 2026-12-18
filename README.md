@@ -52,6 +52,8 @@ Faultline is built on some of these and overlaps with others. If one of them ans
 
 ## How it works
 
+The full diagram, including the backtest path, is in [docs/architecture.md](docs/architecture.md).
+
 ```text
 GitHub, PyPI, deps.dev, OSV
         |   GitHub Actions: activity every 30 minutes, dependencies and advisories weekly
