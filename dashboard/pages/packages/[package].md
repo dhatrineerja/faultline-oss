@@ -139,6 +139,8 @@ limit 12
 {/each}
 </div>
 
+<p class="fl-note">Maintainer concentration describes how a package is run, not any person. Small teams run good projects. The score counts it as a risk because a package leaning on one or two people is harder to hand over. <a href="/about/#known-biases">Known biases of the score</a></p>
+
 ## What it is connected to
 
 <div class="fl-grid two fl-reveal">

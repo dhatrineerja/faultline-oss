@@ -3,6 +3,36 @@ title: How the score works
 hide_title: true
 ---
 
+```sql by_team
+select
+    case when bus_factor is null then 'Not enough recent commits to tell'
+        when cast(bus_factor as double) <= 1 then 'One person behind half the commits'
+        when cast(bus_factor as double) <= 3 then 'Two or three people'
+        else 'Four or more people' end as team,
+    case when bus_factor is null then 4 when cast(bus_factor as double) <= 1 then 1
+        when cast(bus_factor as double) <= 3 then 2 else 3 end as sort,
+    count(*) as packages, round(avg(cast(score as double)), 1) as average
+from faultline.scores
+where score is not null
+group by 1, 2
+order by 2
+```
+
+```sql by_release
+select
+    case when release_recency_days is null then 'No release found'
+        when cast(release_recency_days as double) <= 90 then 'Released in the last 90 days'
+        when cast(release_recency_days as double) <= 365 then 'Last release 3 to 12 months ago'
+        else 'Last release over a year ago' end as released,
+    case when release_recency_days is null then 4 when cast(release_recency_days as double) <= 90 then 1
+        when cast(release_recency_days as double) <= 365 then 2 else 3 end as sort,
+    count(*) as packages, round(avg(cast(score as double)), 1) as average
+from faultline.scores
+where score is not null
+group by 1, 2
+order by 2
+```
+
 # How the score works
 
 Formula version **v1**. The rules were written down before any data was looked at and are kept in the project repository: `docs/rules/definitions.md` and `config/score_v1.toml`.
@@ -38,6 +68,34 @@ None of these change a score.
 - **Licences worth checking** flags a permissively licensed package whose dependency tree includes GPL or AGPL code. It is read automatically from PyPI metadata and is not legal advice.
 - **Trends** lists packages whose downloads are rising, packages released again after two or more years of silence, packages by launch year, and what happens to pull requests.
 - **Check my project** and **For teams** run in your browser. The one step that sends anything out is the optional lookup of your pinned versions on OSV, and it only runs when you press the button.
+
+## Known biases
+
+The score is built from judgement calls, so it is not neutral. These are the biases we know about, so you can allow for them.
+
+**It scores small teams lower.** The score treats a package that one or two people look after as more fragile, and it also reads activity that is easier for bigger teams to keep up. That describes how a package is run, not whether those people are doing a good job, and many excellent packages are run by one person. The table is today's data, not a claim.
+
+<DataTable data={by_team}>
+  <Column id=team title="Who is behind the commits" />
+  <Column id=packages />
+  <Column id=average title="Average score" fmt="0.0" />
+</DataTable>
+
+**It scores finished packages lower.** The score measures recent activity, and a package that is complete has little. That is why some of the most widely used packages score low. The "possibly stable" label marks quiet packages that are widely relied on, not archived and have no unfixed advisory that we know of. It changes how a score is read and does not change the score.
+
+<DataTable data={by_release}>
+  <Column id=released title="Last release" />
+  <Column id=packages />
+  <Column id=average title="Average score" fmt="0.0" />
+</DataTable>
+
+**A score is a position among the tracked packages.** Each measure is a rank among about 2,000 popular packages, so a package can move without changing, because the others did.
+
+**It only sees public activity on GitHub.** Work done in private, on mailing lists, on another host such as GitLab, or in a company's own tracker does not count. A package whose repository could not be matched is shown as not matched, not as unhealthy.
+
+**The weights are judgement, not fitted.** They were written down on 1 November 2026, before any data was loaded, and have not changed since. Randomly shifting every weight by up to 30% changed the ranking very little (rank correlation of at least 0.99 in a check on 6 November), so the exact numbers matter less than which measures are included. Maintainer activity carries the most.
+
+**Whether the score predicts anything is still being tested.** The test (the [backtest](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/rules/backtest-plan.md)) compares it with simpler signals on nine past dates, with the rules and the stress tests fixed before any result existed. Until it reports, read the score as a description of recent activity and not as a forecast.
 
 ## Statuses
 
