@@ -1,0 +1,78 @@
+name: Faultline dependency check
+description: Check the Python packages your repository depends on against Faultline's published health scores.
+author: Dhatri Neerja
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  fail-on:
+    description: >
+      Comma-separated findings that should fail the job: archived, inactive, advisory,
+      low-activity. Empty (the default) never fails; the check only reports.
+    default: ""
+  comment:
+    description: On pull requests, comment with the packages the pull request adds that are worth a look.
+    default: "true"
+  open-issue:
+    description: On other events, keep one open issue up to date with the full report. Needs issues write permission.
+    default: "false"
+  data-url:
+    description: Where to read the scores from. The default is the public Faultline dataset.
+    default: https://huggingface.co/datasets/dhatrineerja/faultline-scores/resolve/main/scores.csv
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Run the check
+      shell: bash
+      env:
+        FAULTLINE_FAIL_ON: ${{ inputs.fail-on }}
+        FAULTLINE_DATA: ${{ inputs.data-url }}
+        EVENT: ${{ github.event_name }}
+        BASE_REF: ${{ github.base_ref }}
+      run: |
+        args=(--root "$GITHUB_WORKSPACE" --data "$FAULTLINE_DATA" --out "$RUNNER_TEMP/faultline.md")
+        if [ "$EVENT" = "pull_request" ] || [ "$EVENT" = "pull_request_target" ]; then
+          git fetch --no-tags --depth=1 origin "$BASE_REF" || true
+          args+=(--base "origin/$BASE_REF")
+        fi
+        [ -n "$FAULTLINE_FAIL_ON" ] && args+=(--fail-on "$FAULTLINE_FAIL_ON")
+        set +e
+        python "${{ github.action_path }}/faultline_check.py" "${args[@]}"
+        status=$?
+        set -e
+        cat "$RUNNER_TEMP/faultline.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        echo "FAULTLINE_STATUS=$status" >> "$GITHUB_ENV"
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        if [ -s "$RUNNER_TEMP/faultline.md" ] && ! grep -q "^Nothing stood out" "$RUNNER_TEMP/faultline.md"; then
+          gh pr comment "$PR" --edit-last --create-if-none --body-file "$RUNNER_TEMP/faultline.md" \
+            || echo "Could not comment (pull requests from forks cannot)."
+        fi
+    - name: Keep the report issue up to date
+      if: inputs.open-issue == 'true' && github.event_name != 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        title="Faultline dependency report"
+        number=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+        if [ -s "$RUNNER_TEMP/faultline.md" ] && ! grep -q "^Nothing stood out" "$RUNNER_TEMP/faultline.md"; then
+          if [ -n "$number" ]; then gh issue edit "$number" --body-file "$RUNNER_TEMP/faultline.md"
+          else gh issue create --title "$title" --body-file "$RUNNER_TEMP/faultline.md"; fi
+        elif [ -n "$number" ]; then
+          gh issue close "$number" --comment "Nothing worth a look in the latest check."
+        fi
+    - name: Fail if asked to
+      if: env.FAULTLINE_STATUS != '0'
+      shell: bash
+      run: exit 1

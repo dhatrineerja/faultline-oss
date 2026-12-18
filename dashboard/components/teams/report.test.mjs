@@ -62,3 +62,8 @@ test('csv cannot start a spreadsheet formula', () => {
 	const csv = toCsv({ tracked: [], untracked: ['=cmd'] });
 	assert.match(csv, /\n'=cmd,/);
 });
+
+test('pyproject: optional groups and dependency groups count too', () => {
+	const text = '[project]\nname = "app"\ndependencies = ["httpx"]\n[project.optional-dependencies]\ndev = [\n  "pytest>=8",\n  "ruff",\n]\ndocs = ["mkdocs"]\n[dependency-groups]\nlint = ["mypy==1.10"]\n[tool.x]\nnope = ["no"]\n';
+	assert.deepEqual(parseFile('pyproject.toml', text).map((p) => p.name), ['httpx', 'pytest', 'ruff', 'mkdocs', 'mypy']);
+});

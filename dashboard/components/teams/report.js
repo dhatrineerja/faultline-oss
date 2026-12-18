@@ -48,10 +48,17 @@ function fromPyproject(text) {
 			continue;
 		}
 		let rest = null;
+		// [project] dependencies, and every list in the optional groups (extras, PEP 735)
+		const start =
+			section === '[project]'
+				? /^dependencies\s*=\s*\[/
+				: section === '[project.optional-dependencies]' || section === '[dependency-groups]'
+					? /^[A-Za-z0-9_.-]+\s*=\s*\[/
+					: null;
 		if (inList) rest = line;
-		else if (section === '[project]' && /^dependencies\s*=\s*\[/.test(line)) {
+		else if (start && start.test(line)) {
 			inList = true;
-			rest = line.replace(/^dependencies\s*=\s*\[/, '');
+			rest = line.replace(/^[A-Za-z0-9_.-]+\s*=\s*\[/, '');
 		}
 		if (rest !== null) {
 			const strings = /"((?:[^"\\]|\\.)*)"|'([^']*)'/g;
