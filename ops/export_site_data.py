@@ -127,7 +127,9 @@ def export_weak_links(con: duckdb.DuckDBPyConnection, out: Path) -> None:
     )
 
 
-def export_discovery(con: duckdb.DuckDBPyConnection, out: Path, lake: Path, embed) -> None:
+def export_discovery(
+    con: duckdb.DuckDBPyConnection, out: Path, lake: Path, embed, static: Path | None = None
+) -> None:
     """The search catalogue, similar packages and licence flags, from the newest PyPI load."""
     from faultline import discovery
 
@@ -156,6 +158,12 @@ def export_discovery(con: duckdb.DuckDBPyConnection, out: Path, lake: Path, embe
         ["package", "similar", "similarity"],
         discovery.similar([p for p, _ in described], embed([t for _, t in described])),
     )
+    if static is not None:
+        # for the opt-in meaning-based search: one vector per catalogue row, in this order
+        static.mkdir(parents=True, exist_ok=True)
+        texts = [discovery.search_text(p, s, k) for p, s, k, _ in rows]
+        (static / "names.json").write_text(json.dumps([p for p, *_ in rows]), encoding="utf-8")
+        (static / "vectors.bin").write_bytes(discovery.quantise(embed(texts)))
     licence = {_key(p): lic for p, _, _, lic in rows}
     flags = [
         (tracked[p], tracked[dep], licence[dep], depth)
@@ -238,7 +246,7 @@ def main() -> None:
     lake = Path(args.lake)
     from faultline.discovery import embed
 
-    export_discovery(con, out, lake, embed)
+    export_discovery(con, out, lake, embed, ROOT / "dashboard" / "static" / "search")
     export_trends(con, out, lake)
     history_rows = update_history(con, lake, out, args.sync_history, args.upload_history)
     print(f"score history: {history_rows} rows")

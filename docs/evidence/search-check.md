@@ -23,3 +23,17 @@ B: send email, web scraping, environment variables, markdown, timezone, jwt toke
 C: parse html, rate limiting, password hashing, mocking in tests, message queue, graph library, natural language, geospatial, ssh connection, compression.
 
 C results: passed rate limiting, password hashing, mocking in tests, natural language, geospatial, compression. Failed parse html (top three were dateparser, htmldate, markdown), message queue, graph library, ssh connection.
+
+## Meaning-based search, added 21 December 2026 (opt-in)
+
+An embedding model (BAAI/bge-small-en-v1.5) finds packages close in meaning to the query. It is merged with the word search by reciprocal rank fusion (a package scores 1/(60 + position) in each list; nothing tuned). Same 40 queries, top 3, a pass if an acceptable package is in it:
+
+| Method | Set A (20, tuned on) | Set B (10) | Set C (10, never tuned) | B + C |
+| --- | --- | --- | --- | --- |
+| Words only | 20 | 8 | 6 | 14 of 20 |
+| Meaning only | 20 | 8 | 8 | 16 of 20 |
+| Both, fused 1:1 | 20 | 9 | 10 | 19 of 20 |
+
+Choosing among five fusion weights was done on these same sets, so 19 of 20 is slightly optimistic; the plain 1:1 setting was the first one tried. The browser pipeline (the 8-bit model, 8-bit vectors, the page's own search code) was then run end to end: 39 of 40 with a minimum similarity of 0.5. Queries with no real meaning ("asdf qwerty zzz", "banana", "tax law") still returned 50 packages, so the minimum was raised to 0.7, set from where such queries top out (about 0.68) and real ones start (about 0.77), not from the pass rate. After that: 40 of 40, and those queries return nothing. The weak spot of a small sample remains: expect fewer misses than words alone, not none.
+
+Cost: about 50 MB downloaded once (34 MB model plus the runtime), only after a visitor clicks "Try smarter search". Nothing typed leaves the browser.

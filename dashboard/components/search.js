@@ -94,6 +94,9 @@ export function cautions(r) {
 
 export const searchTerms = (query) => words(query).filter((t) => !STOP.has(t));
 
+const ranking = (r, points, but) =>
+	points + (r.score == null ? 25 : Number(r.score)) / 25 + 1.5 * Math.log10(1 + Number(r.used_by || 0)) - 2 * but.length;
+
 export function rank(catalogue, query) {
 	const terms = searchTerms(query);
 	if (!terms.length) return [];
@@ -102,14 +105,69 @@ export function rank(catalogue, query) {
 		.filter((x) => x.m)
 		.map(({ item, m }) => {
 			const r = item.row;
-			const health = r.score == null ? 25 : Number(r.score);
 			const but = cautions(r);
-			return {
-				...r,
-				rank: m.points + health / 25 + 1.5 * Math.log10(1 + Number(r.used_by || 0)) - 2 * but.length,
-				why: reasons(r, m.where, m.matched, m.of),
-				but
-			};
+			return { ...r, rank: ranking(r, m.points, but), why: reasons(r, m.where, m.matched, m.of), but };
 		})
 		.sort((a, b) => b.rank - a.rank);
+}
+
+// ---- Meaning-based search (opt-in) ----
+// Each package has a vector (a list of numbers describing what it is for), made at build time. The
+// browser turns the query into a vector the same way and finds the nearest packages. Those are
+// merged with the word matches by reciprocal rank fusion: a package scores 1/(60 + position) in each
+// list it appears in, and the sum decides the order. Nothing is tuned; 60 is the usual constant.
+
+export const FUSION_K = 60;
+export const MIN_SIMILARITY = 0.7; // junk queries top out near 0.68, real ones start near 0.77
+const SEMANTIC_LIMIT = 50;
+
+// vectors: Int8Array of names.length * dim (each vector scaled by 127); names: package per row
+export function semanticIndex(names, vectors) {
+	const dim = vectors.length / names.length;
+	const at = new Map(names.map((n, i) => [n, i * dim]));
+	return { dim, at, vectors };
+}
+
+// The packages closest in meaning to a query vector (unit length), best first
+export function nearest(catalogue, index, queryVector, limit = SEMANTIC_LIMIT) {
+	const out = [];
+	for (const item of catalogue.items) {
+		const base = index.at.get(item.row.package);
+		if (base === undefined) continue;
+		let dot = 0;
+		for (let i = 0; i < index.dim; i++) dot += index.vectors[base + i] * queryVector[i];
+		const similarity = dot / 127;
+		if (similarity >= MIN_SIMILARITY) out.push({ item, similarity });
+	}
+	return out.sort((a, b) => b.similarity - a.similarity).slice(0, limit);
+}
+
+export function hybrid(catalogue, query, index, queryVector) {
+	const words = rank(catalogue, query);
+	const meaning = index && queryVector ? nearest(catalogue, index, queryVector) : [];
+	if (!meaning.length) return words;
+	const score = new Map();
+	words.slice(0, SEMANTIC_LIMIT).forEach((r, i) => score.set(r.package, 1 / (FUSION_K + i)));
+	meaning.forEach(({ item }, i) => {
+		const name = item.row.package;
+		score.set(name, (score.get(name) || 0) + 1 / (FUSION_K + i));
+	});
+	const byName = new Map(words.map((r) => [r.package, r]));
+	const merged = [];
+	for (const { item } of meaning) {
+		const name = item.row.package;
+		if (byName.has(name)) {
+			byName.get(name).why.push('close in meaning to your search');
+		} else {
+			const r = item.row;
+			const but = cautions(r);
+			const why = ['close in meaning to your search', ...reasons(r, [], 0, 0).slice(1)];
+			byName.set(name, { ...r, rank: 0, why, but });
+		}
+	}
+	for (const name of score.keys()) merged.push(byName.get(name));
+	// the word matches beyond the fused window keep their order, after everything fused
+	const fused = new Set(score.keys());
+	const rest = words.filter((r) => !fused.has(r.package));
+	return [...merged.sort((a, b) => score.get(b.package) - score.get(a.package)), ...rest];
 }

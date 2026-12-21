@@ -24,6 +24,20 @@ def embed(texts: list[str]):
     return list(TextEmbedding(MODEL).embed(texts))
 
 
+def search_text(package: str, summary: str, keywords: str) -> str:
+    """What each package is embedded as for meaning-based search. The browser must match it."""
+    return f"{package}: {summary or ''} {keywords or ''}".strip()
+
+
+def quantise(vectors) -> bytes:
+    """Unit-length vectors as signed bytes (value x 127): a quarter of the size, same ranking."""
+    import numpy as np
+
+    v = np.asarray(vectors, dtype=float)
+    v = v / np.linalg.norm(v, axis=1, keepdims=True)
+    return np.round(v * 127).astype(np.int8).tobytes()
+
+
 def similar(names: list[str], vectors) -> list[tuple[str, str, float]]:
     """(package, similar package, cosine similarity), the closest few per package."""
     import numpy as np

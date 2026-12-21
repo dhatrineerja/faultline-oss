@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -65,7 +66,11 @@ def test_discovery_export_flags_a_gpl_dependency_of_a_permissive_package(tmp_pat
     con.execute(
         "create table int_dep_depth as select * from (values ('app', 'gpl-lib', 2)) t(package, dep, depth)"
     )
-    ex.export_discovery(con, tmp_path, tmp_path, lambda texts: [[1, 0], [0, 1]])
+    static = tmp_path / "static"
+    ex.export_discovery(con, tmp_path, tmp_path, lambda texts: [[3, 0], [0, 4]], static)
+    assert json.loads((static / "names.json").read_text()) == ["App", "gpl_lib"]
+    # two packages, two dimensions, one signed byte each, unit length x 127
+    assert list((static / "vectors.bin").read_bytes()) == [127, 0, 0, 127]
     assert (tmp_path / "licence_flags.csv").read_text().splitlines()[1:] == [
         "App,gpl_lib,GPL-3.0-only,2"
     ]
@@ -151,3 +156,4 @@ def test_possibly_stable_needs_quiet_widely_used_and_no_known_problem():
     assert not stable(dependents_total="3")
     assert not stable(is_archived="true")
     assert not stable(open_advisories="2")
+

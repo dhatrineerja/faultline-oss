@@ -37,3 +37,45 @@ test('warnings count against a package', () => {
 	const c = prepare([row('a-lib', 'a thing', { is_archived: 'true' }), row('b-lib', 'a thing')]);
 	assert.deepEqual(rank(c, 'thing').map((r) => r.package), ['b-lib', 'a-lib']);
 });
+
+// ---- meaning-based search, with small made-up vectors (the real model is not needed to test the merge)
+import { hybrid, nearest, semanticIndex } from './search.js';
+
+const unit = (...v) => { const n = Math.hypot(...v); return v.map((x) => x / n); };
+const scaled = (v) => v.map((x) => Math.round(x * 127));
+const meaningCatalogue = prepare([
+	row('celery', 'Distributed task execution'),
+	row('kombu', 'Messaging library for Python'),
+	row('pika', 'Pure-Python AMQP client'),
+	...Array.from({ length: 30 }, (_, i) => row('filler' + i, 'Reads and writes files ' + i))
+]);
+const names = meaningCatalogue.items.map((i) => i.row.package);
+const vectorFor = (n) => (n === 'celery' ? unit(1, 0.1) : n === 'kombu' ? unit(0.9, 0.5) : unit(0, 1));
+const index = semanticIndex(names, Int8Array.from(names.flatMap((n) => scaled(vectorFor(n)))));
+const queryVector = unit(1, 0.05);
+
+test('nearest finds the packages closest in meaning and ignores far ones', () => {
+	const found = nearest(meaningCatalogue, index, queryVector).map((x) => x.item.row.package);
+	assert.deepEqual(found.slice(0, 2), ['celery', 'kombu']);
+	assert.ok(!found.includes('filler0'));
+});
+
+test('a package with no word match is found by meaning, and says so', () => {
+	assert.equal(rank(meaningCatalogue, 'message queue').length, 0);
+	const found = hybrid(meaningCatalogue, 'message queue', index, queryVector);
+	assert.equal(found[0].package, 'celery');
+	assert.ok(found[0].why[0].includes('close in meaning'));
+});
+
+test('a package found both ways ranks above one found one way', () => {
+	const both = prepare([row('a', 'message queue client'), row('b', 'unrelated'), row('c', 'something else')]);
+	const ix = semanticIndex(['a', 'b', 'c'], Int8Array.from([...scaled(unit(1, 0.2)), ...scaled(unit(1, 0.05)), ...scaled(unit(0, 1))]));
+	const found = hybrid(both, 'message queue', ix, unit(1, 0.1)).map((r) => r.package);
+	assert.equal(found[0], 'a');
+	assert.ok(found.includes('b'));
+	assert.ok(!found.includes('c'));
+});
+
+test('with no vector the result is the plain word search', () => {
+	assert.deepEqual(hybrid(catalogue, 'pdf', null, null).map((r) => r.package), rank(catalogue, 'pdf').map((r) => r.package));
+});
