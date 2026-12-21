@@ -42,3 +42,7 @@ order by s.package
 ```
 
 <TeamReport data={team_rows} />
+
+## Keep watching
+
+Add the [Faultline GitHub Action](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/action.md) to get a comment on pull requests that add a package worth a look, or a weekly issue with the full list, optionally in Slack or Discord. It only reports unless you tell it to fail. A flag is a reason to look, not proof something is wrong.

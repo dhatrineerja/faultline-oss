@@ -95,7 +95,7 @@ The score is built from judgement calls, so it is not neutral. These are the bia
 
 **The weights are judgement, not fitted.** They were written down on 1 November 2026, before any data was loaded, and have not changed since. Randomly shifting every weight by up to 30% changed the ranking very little (rank correlation of at least 0.99 in a check on 6 November), so the exact numbers matter less than which measures are included. Maintainer activity carries the most.
 
-**Whether the score predicts anything is still being tested.** The test (the [backtest](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/rules/backtest-plan.md)) compares it with simpler signals on nine past dates, with the rules and the stress tests fixed before any result existed. Until it reports, read the score as a description of recent activity and not as a forecast.
+**It describes current maintenance; it is not a forecast.** The [backtest](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/backtest-results.md) compared it with simpler signals on nine past dates, with the rules fixed before any result existed. Warning about the riskiest 5% of packages, the score was right 24.8% of the time, against 9.3% for a random list, but "time since the last commit" was right 40.6% of the time. Packages the score would have recommended were abandoned within a year 2.9% of the time, against 9.3% of all packages. The dependency-risk part did not help, and among packages that still looked active every signal was weak. [Full results and limits](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/backtest-results.md).
 
 ## Statuses
 

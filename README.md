@@ -11,6 +11,7 @@ Stars measure popularity. Faultline measures whether a package is being looked a
 - **Check a package before you adopt it.** Every one of about 2,000 popular PyPI packages has a 0 to 100 health score, broken down into the measures behind it. For example, [`requests`](https://faultline-umber.vercel.app/packages/requests/).
 - **Find a package for a job.** [Search](https://faultline-umber.vercel.app/search/) describes what each result matches and what to be careful about, such as an archived project.
 - **Check your own project.** Paste a `requirements.txt` into [Check my project](https://faultline-umber.vercel.app/check/), or give [For teams](https://faultline-umber.vercel.app/teams/) a GitHub organisation or your dependency files for one report across all your repos, with a dependency map and a PDF. It runs in your browser and nothing you paste is uploaded.
+- **Keep watching.** A [GitHub Action](docs/action.md) checks your dependency files on every pull request and reports packages worth a look, optionally to Slack or Discord. It reports only, unless you ask it to fail.
 - **See what it depends on**, with the weakest dependencies first, and the path to the weakest link of all.
 - **See who depends on it**, and how critical it is to the rest of the ecosystem.
 - **Find packages that could use support**, on the [needs support](https://faultline-umber.vercel.app/needs-support/) page, and see what is moving on the [trends](https://faultline-umber.vercel.app/trends/) page.
@@ -35,9 +36,21 @@ A low score means low recent activity, or that a package may need support. It is
 
 ## Does it work?
 
-**We don't know yet, and we're testing it.** The test: compute the score as it would have been on nine past dates, then check which packages were abandoned in the year that followed, and compare against simpler signals such as time since the last commit.
+**Partly. The score describes current maintenance well enough to beat chance, but it does not forecast better than a simple check of the last commit.** The test: compute the score as it would have been on nine past dates, then check which packages were abandoned in the year that followed, and compare against simpler signals. Warning about the riskiest 5% of packages:
 
-About 9% of popular packages are abandoned within a year, so there is enough to test on. Results will be published here whichever way they come out. The method is in [the backtest plan](docs/rules/backtest-plan.md).
+| Signal | Warnings that were right |
+| --- | --- |
+| A random list | 9.3% |
+| Faultline v1 | 24.8% |
+| Time since last release | 26.1% |
+| Fewest stars | 27.6% |
+| Time since last commit | 40.6% |
+
+- Packages v1 would have recommended were abandoned within a year 2.9% of the time, against 9.3% of all packages.
+- The dependency-risk part of the score did not help: without it v1 scored 37.8%.
+- Among packages that still looked active, every signal is weak.
+
+All tables, the stress tests and the limits are in [the full results](docs/evidence/backtest-results.md). The rules were fixed before the run, in [the backtest plan](docs/rules/backtest-plan.md).
 
 ## Related work
 
