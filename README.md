@@ -64,6 +64,12 @@ Faultline is built on some of these and overlaps with others. If one of them ans
 | [OSV](https://osv.dev) | Which versions have known vulnerabilities? | Faultline uses OSV as one input. A package can have no known vulnerability and no one looking after it |
 | [CHAOSS](https://chaoss.community) | How should open source community health be measured? | CHAOSS defines metrics and builds tools to compute them. Several Faultline measures are versions of theirs |
 | [Libraries.io SourceRank](https://libraries.io) | How established and well packaged is this project? | SourceRank leans on popularity and packaging. Faultline does not score popularity |
+| [DepScope](https://depscope.dev/check-package-health) | A free 0 to 100 health score and API across 17 ecosystems | Much broader. Its weights are described differently on different pages, and we found no published check of how well the score works. Faultline covers fewer packages but publishes the formula, the data and a test |
+| [Aikido Package Health](https://www.aikido.dev/blog/introducing-aikido-package-health), [Snyk](https://security.snyk.io) | Commercial health scores inside security products, including PyPI | Closed scoring. We found no published accuracy figures for either |
+| [Commit](https://getcommit.dev/blog/dependency-risk-scoring-tools/) | A free command-line tool that scores the packages in a lockfile | Reads publisher count, release history, age and downloads. Faultline adds maintainer activity and a published test |
+| Research: [Miller et al., ICSE 2025](https://cmustrudel.github.io/papers/icse2025abandonment.pdf) and [Abandabot](https://www.cs.cmu.edu/~ckaestne/pdf/icse26_abandabot.pdf) (npm), [Xu et al. 2025](https://arxiv.org/html/2507.21678v2), [MALTA](https://arxiv.org/html/2603.10265), [forecasting the Scorecard Maintained score for PyPI](https://arxiv.org/html/2601.18344v1) | How common is abandonment, and can it be predicted or measured? | These are studies, not tools you can look a package up in. Faultline's backtest is a small, pre-registered version of the same question on PyPI, reported with its misses. It is not the first test of the idea |
+
+*What is new here is narrow: an open formula that anyone can recompute, a test whose rules were fixed before the results and whose unflattering result is published, and a company report that never uploads your files. This table is from a search in December 2026, not a full survey, so please tell us what is missing.*
 
 ## How it works
 

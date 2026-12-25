@@ -111,18 +111,19 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; }
 <!-- 4 -->
 <section class="s">
   <p class="eyebrow">The gap</p>
-  <h1>Existing tools each cover part of the picture, and none we found joins it all up</h1>
-  <table>
+  <h1>Existing tools each cover part of the picture; none we found does it all</h1>
+  <table style="font-size:17px">
     <tr><th style="width:26%">Existing tool</th><th style="width:37%">What it does</th><th>What is missing</th></tr>
     <tr><td>OpenSSF Scorecard</td><td>Checks security practices of one repository</td><td>Activity trends, dependency chains, recommendations</td></tr>
     <tr><td>deps.dev</td><td>Dependency graphs, advisories, Scorecard data</td><td>Maintainer-health score, ranked picks, backtest</td></tr>
-    <tr><td>ecosyste.ms</td><td>Indexes packages and dependents</td><td>Raw data, not a health judgment</td></tr>
-    <tr><td>Cauldron, LFX Insights</td><td>Hosted community health analytics</td><td>Mostly per-project views; no recommendations</td></tr>
-    <tr><td>Snyk, Aikido</td><td>Health signals inside security products</td><td>Closed scoring</td></tr>
+    <tr><td>ecosyste.ms, Cauldron, LFX</td><td>Package indexes, community analytics</td><td>Raw data or per-project views, no recommendations</td></tr>
+    <tr><td>Snyk, Aikido</td><td>Health signals inside security products</td><td>Closed scoring; no accuracy figures found</td></tr>
+    <tr><td>DepScope, Commit</td><td>Free health scores and APIs, many ecosystems</td><td>No published check of the score found</td></tr>
+    <tr><td>Research (Miller, Xu, MALTA)</td><td>Studies of abandonment and its prediction</td><td>Studies, not lookup tools; idea tested before</td></tr>
     <tr><td>Stars and downloads</td><td>Popularity</td><td>Whether maintainers are still there</td></tr>
   </table>
-  <p class="call" style="margin-top:22px">The claim is deliberately narrow: no free tool in our survey combines transitive and maintainer risk, a reasoned recommendation and a published backtest.</p>
-  <div class="src" style="bottom:36px">Preliminary survey. Each tool's current features will be re-checked before launch.</div>
+  <p class="call" style="margin-top:22px">The claim is deliberately narrow: none we found publishes its formula, its data and a pre-registered test with the misses reported. It is not the first test of the idea.</p>
+  <div class="src" style="bottom:36px">Search-based survey, December 2026, not exhaustive. Tools change; check before relying on a row.</div>
   <div class="foot"><span>Faultline | Dhatri Neerja</span><span>4</span></div>
 </section>
 
