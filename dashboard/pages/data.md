@@ -38,11 +38,11 @@ Only package-level results are published. The raw event data holds GitHub userna
 | package, repo | PyPI name and matched GitHub repository |
 | score | 0 to 100, higher is healthier |
 | status, confidence | scored, dormant, unmapped; normal or low |
-| last_commit_days, release_recency_days | The two measures behind the score |
-| maintainer_activity ... bus_factor | Facts about how the project is run, not in the score |
+| maintainer_activity ... bus_factor | The six measures behind the score |
 | pct_* | Each measure's 0 to 100 position among the tracked packages |
-| score_v1 | The previous version of the score, kept for comparison |
-| dependency_risk | 0 to 100, higher is riskier. Part of version 1 only |
+| own_score | The score without dependency risk |
+| recency_score | The average of the last-commit and last-release positions; separate from the health score |
+| dependency_risk | 0 to 100, higher is riskier |
 | open_advisories | Unfixed security advisories affecting the newest release |
 | dependencies_total | Packages in its dependency tree |
 | dependents_total, dependents_direct | Tracked packages that depend on it, anywhere in their tree and directly |

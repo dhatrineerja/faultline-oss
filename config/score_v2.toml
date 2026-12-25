@@ -1,4 +1,4 @@
-# Health score formula v2. How it was chosen and tested: docs/rules/score-v2.md.
+# The recency score, called v2 in the tests. It is shown next to the health score (v1). How it was chosen and tested: docs/rules/score-v2.md.
 # Never edit a published version: copy to a new file and bump the version.
 #
 # The average of two ranks, 0 to 100, among the tracked packages. Nothing else is in the score.

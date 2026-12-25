@@ -707,3 +707,6 @@ input:focus-visible {
 @media print {
   .fl-top, .fl-foot { display: none !important; }
 }
+
+.fl-recency { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; }
+.fl-recency .n { font-family: var(--fl-head); font-size: 44px; font-weight: 600; color: var(--fl-walnut); line-height: 1; }

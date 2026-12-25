@@ -10,9 +10,9 @@ macro-paths: ["macros"]
 target-path: target
 
 vars:
-  # Which formula is published as `score`: "v2" or "v1". Both are always computed. The weights and
-  # thresholds below are those of v1 and must match config/score_v1.toml (tests/test_score_config.py).
-  score_formula_version: "v2"
+  # Which formula the marts compute. Weights and thresholds below must match
+  # config/score_<version>.toml; tests/test_score_config.py checks that they do.
+  score_formula_version: "v1"
   # Local lake folder, relative to this transform/ folder. CI points it at a downloaded copy.
   lake_dir: "../data/lake"
   config_dir: "../config"
@@ -21,6 +21,8 @@ vars:
   window_days: 90
   backfill_days: 183  # how far back the backfill job fetched (src/faultline/ingestion/backfill.py)
   dependency_depth_discount: 0.6
+  # The recency score needs repo_meta, which the backtest's past lakes do not have
+  with_recency: true
   weights:
     maintainer_activity: 20
     contributor_retention: 15

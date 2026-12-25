@@ -2,8 +2,8 @@
 -- The loaded commits go back about six months. A repository with none by a person in that time has
 -- an older one: its newest commit of any kind (repo_meta) if that is older than everything loaded,
 -- otherwise the day the loaded commits begin, which is the most recent it can have been.
--- Version 1 does not use this, and the backtest's past lakes have no repo_meta, so it is empty there.
-{% if var('score_formula_version') == 'v1' %}
+-- The backtest's past lakes have no repo_meta, so it is switched off there.
+{% if not var('with_recency') %}
 select cast(null as varchar) as repo, cast(null as bigint) as value where false
 {% else %}
 with loaded as (

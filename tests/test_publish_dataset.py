@@ -17,7 +17,7 @@ def make_db(path: Path, extra: str = "") -> None:
         "3 as maintainer_activity, 0.5 as contributor_retention, 10.0 as responsiveness_hours, "
         "0.9 as pr_flow, 5 as release_recency_days, 2 as bus_factor, 50.0 as pct_maintainer_activity, "
         "50.0 as pct_contributor_retention, 50.0 as pct_responsiveness, 50.0 as pct_pr_flow, "
-        "50.0 as pct_release_recency, 50.0 as pct_bus_factor, 55.0 as score_v1, 3 as last_commit_days, 50.0 as pct_last_commit, "
+        "50.0 as pct_release_recency, 50.0 as pct_bus_factor, 55.0 as own_score, 3 as last_commit_days, 50.0 as pct_last_commit, 50.0 as recency_score, "
         "3 as dependencies_total, 20.5 as dependency_risk, 4 as dependents_total, 2 as dependents_direct, 0 as open_advisories" + extra
     )
     con.close()
