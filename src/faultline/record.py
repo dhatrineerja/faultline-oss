@@ -23,6 +23,7 @@ from faultline.env import load_dotenv, token
 from faultline.evaluation import pypi_history
 from faultline.evaluation.compare import NEVER, faultline_risk, is_bot, measure, v1_weights
 from faultline.evaluation.labels import fetch_activity, label
+from faultline.evaluation.v2 import average, recency_rank
 from faultline.lake.store import lake_dir
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +34,7 @@ MAX_AGE_DAYS = 3
 MIN_PACKAGES = 1000  # fewer means the data is broken, not that the world changed
 SIGNALS = (
     "v1",
+    "v2",
     "last_commit",
     "last_release",
     "stars",
@@ -81,6 +83,7 @@ def risks(rows: list[dict], tuned: dict[str, float]) -> list[dict]:
             "package": r["package"],
             "repo": r["repo"],
             "v1": faultline_risk(v1)(r),
+            "v2": NEVER if r["v2"] is None else -r["v2"],
             "last_commit": known(r["commit_days"]),
             "last_release": known(r["release_recency_days"]),
             "stars": NEVER if r["stars"] is None else -float(r["stars"]),
@@ -97,6 +100,18 @@ def risks(rows: list[dict], tuned: dict[str, float]) -> list[dict]:
     for r, (a, b) in zip(out, places, strict=True):
         r["blend"] = (a + b) / 2
     return out
+
+
+def score_v2(rows: list[dict]) -> dict[str, float | None]:
+    """Version 2 of the score (docs/rules/score-v2.md) for every tracked package."""
+    commit = recency_rank({r["repo"]: r["commit_days"] for r in rows})
+    release = recency_rank({r["package"]: r["release_recency_days"] for r in rows})
+    return {
+        r["package"]: average(
+            {"commit": commit[r["repo"]], "release": release[r["package"]]}, ("commit", "release")
+        )
+        for r in rows
+    }
 
 
 def load_today(db: Path, lake: Path, today: date) -> tuple[list[dict], date]:
@@ -191,7 +206,8 @@ def lock(db: Path, lake: Path, today: date, rehearse: bool = False) -> None:
     rows, as_of = load_today(db, lake, today)
     if not 0 <= (today - as_of).days <= MAX_AGE_DAYS:
         raise SystemExit(f"scores are as of {as_of}, too far from {today}; nothing locked")
-    rows = [r for r in rows if still_going(r)]
+    v2 = score_v2(rows)  # ranked among all tracked packages, before the quiet ones are left out
+    rows = [{**r, "v2": v2[r["package"]]} for r in rows if still_going(r)]
     if len(rows) < MIN_PACKAGES:
         raise SystemExit(f"only {len(rows)} packages; nothing locked")
     ranked = risks(rows, json.loads(TUNED.read_text(encoding="utf-8")))

@@ -1,0 +1,222 @@
+{
+  "dates": [
+    "2023-10-01",
+    "2024-01-01",
+    "2024-04-01",
+    "2024-07-01",
+    "2024-10-01"
+  ],
+  "random": 0.0873,
+  "random_active": 0.0423,
+  "v1": {
+    "right": 0.2542,
+    "pr_auc": 0.1975,
+    "right_active": 0.0687,
+    "unknown": 0.0036
+  },
+  "v1_without": {
+    "maintainer_activity": {
+      "right": 0.2157,
+      "pr_auc": 0.142,
+      "right_active": 0.0891,
+      "unknown": 0.0036
+    },
+    "contributor_retention": {
+      "right": 0.2565,
+      "pr_auc": 0.1956,
+      "right_active": 0.0657,
+      "unknown": 0.0036
+    },
+    "responsiveness": {
+      "right": 0.2469,
+      "pr_auc": 0.1977,
+      "right_active": 0.0657,
+      "unknown": 0.0036
+    },
+    "pr_flow": {
+      "right": 0.2565,
+      "pr_auc": 0.1979,
+      "right_active": 0.0657,
+      "unknown": 0.0036
+    },
+    "release_recency": {
+      "right": 0.2325,
+      "pr_auc": 0.1628,
+      "right_active": 0.0659,
+      "unknown": 0.0036
+    },
+    "bus_factor": {
+      "right": 0.2517,
+      "pr_auc": 0.2007,
+      "right_active": 0.0746,
+      "unknown": 0.0036
+    },
+    "dependency_risk": {
+      "right": 0.3671,
+      "pr_auc": 0.291,
+      "right_active": 0.0954,
+      "unknown": 0.0036
+    },
+    "open_vulnerabilities": {
+      "right": 0.2542,
+      "pr_auc": 0.1975,
+      "right_active": 0.0687,
+      "unknown": 0.0036
+    }
+  },
+  "one_part_alone": {
+    "last commit": {
+      "right": 0.407,
+      "pr_auc": 0.3213,
+      "right_active": 0.1147,
+      "unknown": 0.0068
+    },
+    "last release": {
+      "right": 0.3791,
+      "pr_auc": 0.2464,
+      "right_active": 0.2141,
+      "unknown": 0.0
+    },
+    "maintainer activity": {
+      "right": 0.2203,
+      "pr_auc": 0.1851,
+      "right_active": 0.071,
+      "unknown": 0.0036
+    },
+    "contributor retention": {
+      "right": 0.0944,
+      "pr_auc": 0.0854,
+      "right_active": 0.0269,
+      "unknown": 0.5023
+    },
+    "responsiveness": {
+      "right": 0.012,
+      "pr_auc": 0.0841,
+      "right_active": 0.015,
+      "unknown": 0.563
+    },
+    "PR flow": {
+      "right": 0.012,
+      "pr_auc": 0.083,
+      "right_active": 0.0091,
+      "unknown": 0.5813
+    },
+    "bus factor": {
+      "right": 0.0755,
+      "pr_auc": 0.0813,
+      "right_active": 0.0399,
+      "unknown": 0.1099
+    },
+    "dependency risk": {
+      "right": 0.0743,
+      "pr_auc": 0.0805,
+      "right_active": 0.0335,
+      "unknown": 0.0451
+    }
+  },
+  "combinations_tried": 127,
+  "best": {
+    "last commit + last release": {
+      "right": 0.4245,
+      "pr_auc": 0.3386,
+      "right_active": 0.1958,
+      "unknown": 0.0
+    },
+    "last commit + last release + maintainer activity": {
+      "right": 0.4341,
+      "pr_auc": 0.3341,
+      "right_active": 0.1488,
+      "unknown": 0.0
+    },
+    "last commit + last release + responsiveness": {
+      "right": 0.4245,
+      "pr_auc": 0.334,
+      "right_active": 0.1899,
+      "unknown": 0.0
+    },
+    "last commit + last release + maintainer activity + responsiveness": {
+      "right": 0.4365,
+      "pr_auc": 0.3325,
+      "right_active": 0.1429,
+      "unknown": 0.0
+    },
+    "last commit + last release + maintainer activity + PR flow": {
+      "right": 0.4317,
+      "pr_auc": 0.3311,
+      "right_active": 0.1312,
+      "unknown": 0.0
+    },
+    "last commit + last release + maintainer activity + contributor retention": {
+      "right": 0.4293,
+      "pr_auc": 0.3303,
+      "right_active": 0.137,
+      "unknown": 0.0
+    },
+    "last commit + last release + PR flow": {
+      "right": 0.4149,
+      "pr_auc": 0.3302,
+      "right_active": 0.181,
+      "unknown": 0.0
+    },
+    "last commit + last release + maintainer activity + responsiveness + PR flow": {
+      "right": 0.4365,
+      "pr_auc": 0.3298,
+      "right_active": 0.1251,
+      "unknown": 0.0
+    }
+  },
+  "all_seven": {
+    "right": 0.4149,
+    "pr_auc": 0.3188,
+    "right_active": 0.1045,
+    "unknown": 0.0
+  },
+  "intervals": {
+    "Faultline (v1, as published)": {
+      "precision": [
+        0.19892288213377446,
+        0.3078191300463863
+      ],
+      "pr_auc": [
+        0.16878312877677654,
+        0.2373425147702972
+      ]
+    },
+    "chosen": {
+      "precision": [
+        0.3621345245750437,
+        0.49404072498676094
+      ],
+      "pr_auc": [
+        0.2955710799373047,
+        0.3997251340829967
+      ],
+      "v1_minus_precision": [
+        -0.247343672073527,
+        -0.10493744724777543
+      ],
+      "v1_minus_pr_auc": [
+        -0.19138035096887637,
+        -0.10104410991326865
+      ]
+    },
+    "last commit": {
+      "precision": [
+        0.35022249236439773,
+        0.4696278173580805
+      ],
+      "pr_auc": [
+        0.2850298303270715,
+        0.36883509205024745
+      ],
+      "v1_minus_precision": [
+        -0.2223869801084991,
+        -0.08953386631134796
+      ],
+      "v1_minus_pr_auc": [
+        -0.16468824501765664,
+        -0.0874744872164891
+      ]
+    }
+  }
+}

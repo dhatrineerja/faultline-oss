@@ -31,7 +31,7 @@ order by cast(locked_on as date) desc
 
 ## How it works
 
-- **Seven rankings are saved**: the published score, three adjusted versions of it, and three simple signals: GitHub stars, days since the last release, and days since the last commit, which beat the score in the [backtest](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/backtest-results.md).
+- **Eight rankings are saved**: version 1 and version 2 of the score, three experimental versions, and three simple signals: GitHub stars, days since the last release, and days since the last commit, which beat the score in the [backtest](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/backtest-results.md).
 - **A warning** is a package in the most worrying 5% of a ranking. It was right if the package was archived, marked inactive, or had no release and no commit by a person in the following year.
 - **Nothing is edited.** The lists are committed to the [public repository](https://github.com/dhatrineerja/faultline-oss/tree/main/docs/record) with their date and a fingerprint of the file.
 - **What would change the score** was also written down in advance. [The full rules](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/rules/forecast-record.md)

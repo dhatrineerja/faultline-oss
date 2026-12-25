@@ -18,6 +18,7 @@ The backtest looked at the past, and its results are now known, so nothing chose
 | v1 | The published score, lowest first |
 | last_commit | Days since the last commit by a person. The one to beat |
 | last_release | Days since the last PyPI release |
+| v2 | The average of a package's rank by last commit and by last release ([rules](score-v2.md)) |
 | stars | Fewest GitHub stars, as they are on the day |
 | tuned | The score with the weights the backtest fitted on its first five dates |
 | v1_no_dependency_risk | v1 without the dependency-risk part, which did not help in the backtest |
@@ -32,6 +33,10 @@ Twelve months after a list is locked, each package is labelled with the backtest
 Packages that can no longer be checked, for example because the repository was deleted and nothing was released, are left out and counted.
 
 ## When v1 would be replaced
+
+**Changed on 26 December 2026, before any list was locked.** The owner decided not to wait until 2028. A second version, written down in [score-v2.md](score-v2.md), replaces v1 if it passes a test on packages the backtest never used. It joins the lists as `v2` from the first one, next to v1, so this record still tests both on time that has not happened yet. If v1's warnings are right more often than v2's over the first four graded lists, by the interval rule below, v2 is withdrawn.
+
+The original rule, which still applies to the other candidates:
 
 A candidate replaces v1 only if, over the first four graded lists taken together, its warnings are right more often than v1's and the 95% interval for the difference (2,000 resamples of whole repositories) does not include zero. That is the end of 2028 at the earliest. If none does, v1 stays, or is withdrawn if it does not beat a random list.
 
