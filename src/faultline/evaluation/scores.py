@@ -121,13 +121,22 @@ def run_dbt(folder: Path, cutoff: date) -> Path:
     return db
 
 
-def score_cutoff(cutoff: date, history: Path, only: set[str] | None) -> Path:
-    with OUT.open(encoding="utf-8", newline="") as f:
-        packages = [
+def listed(path: Path, cutoff: date, only: set[str] | None = None) -> list[tuple[str, str]]:
+    with path.open(encoding="utf-8", newline="") as f:
+        return [
             (r["package"], r["github_repo"])
             for r in csv.DictReader(f)
             if r["cutoff"] == str(cutoff) and (only is None or r["github_repo"] in only)
         ]
+
+
+def score_cutoff(
+    cutoff: date,
+    history: Path,
+    packages: list[tuple[str, str]],
+    snapshots: Path = WORK / "snapshots",
+    results: Path = WORK / "scores",
+) -> Path:
     names = sorted(normalise(p) for p, _ in packages)
     with httpx.Client(timeout=180) as client:
         raw = pypi_as_of(cutoff, names)
@@ -142,10 +151,10 @@ def score_cutoff(cutoff: date, history: Path, only: set[str] | None) -> Path:
         )
         for n in names
     }
-    folder = WORK / "snapshots" / str(cutoff)
+    folder = snapshots / str(cutoff)
     build(folder, cutoff, packages, history, archive_dates(), pypi)
     db = run_dbt(folder, cutoff)
-    out = WORK / "scores" / f"{cutoff}.csv"
+    out = results / f"{cutoff}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with duckdb.connect(db.as_posix(), read_only=True) as con:
         con.execute(
@@ -176,7 +185,8 @@ def main() -> None:
         )
     history = (args.history or lake_dir() / "backtest" / "history").resolve()
     for cutoff in [args.cutoff] if args.cutoff else CUTOFFS:
-        out = score_cutoff(cutoff, history, set(args.only) if args.only else None)
+        packages = listed(OUT, cutoff, set(args.only) if args.only else None)
+        out = score_cutoff(cutoff, history, packages)
         print(f"{cutoff}: scores written to {out}", file=sys.stderr)
 
 

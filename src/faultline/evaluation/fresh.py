@@ -10,6 +10,7 @@ choosing either version of the score.
 
 import csv
 import json
+import random
 import sys
 from datetime import date, timedelta
 
@@ -23,6 +24,8 @@ from faultline.sources.pypi_packages import CONFIG_DIR, load_overrides
 FRESH = CONFIG_DIR / "backtest" / "fresh_packages.csv"
 REPORT = CUTOFFS[5:]
 DEEPEST = 6000
+SAMPLE = 900
+SEED = 2026
 
 
 def ranking(client: httpx.Client, cutoff: date) -> list[str]:
@@ -54,6 +57,14 @@ def pick(
         if repo and name not in seen_packages and repo not in seen_repos:
             out.append((rank, name, repo, how))
     return out
+
+
+def sample() -> list[str]:
+    """The repositories of test B, in a fixed random order, so that a download that stops early
+    still leaves a random sample."""
+    with FRESH.open(encoding="utf-8", newline="") as f:
+        repos = sorted({r["github_repo"] for r in csv.DictReader(f)})
+    return random.Random(SEED).sample(repos, SAMPLE)
 
 
 def main() -> None:

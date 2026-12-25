@@ -1,0 +1,37 @@
+name: fresh-history
+
+# One-time download of repository history for the test of score version 2 (docs/rules/score-v2.md,
+# test B). Each run works for about 4.5 hours, saves its progress and stops; the schedule starts
+# the next one. Once everything is downloaded a run does nothing, and this file can be deleted.
+on:
+  schedule:
+    - cron: "41 */5 * * *"
+  push:
+    branches: [main]
+    paths: [".github/workflows/fresh-history.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: fresh-history
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[pipeline]"
+      - name: Download history
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET_REPO: ${{ secrets.HF_DATASET_REPO }}
+        run: python -u -m faultline.evaluation.history --fresh --upload --hours 4.5
