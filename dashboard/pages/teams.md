@@ -5,7 +5,7 @@ hide_title: true
 
 # Faultline for teams
 
-Tell us which repos your company runs and get one report for all of them: what to fix first, how it is connected, and which package hits the most teams. No signup.
+Tell us which repos your company runs and get one report for all of them: what to fix first, how it is connected, and which package hits the most teams. It reads dependency files and SBOMs, and gives you a dated record of what was checked. No signup.
 
 ```sql team_rows
 with paths as (
@@ -48,7 +48,11 @@ left join faultline.returned b on b.package = s.package
 order by s.package
 ```
 
-<TeamReport data={team_rows} />
+```sql data_date
+select strftime(cast(as_of as date), '%Y-%m-%d') as as_of, formula_version from faultline.meta
+```
+
+<TeamReport data={team_rows} meta={data_date} />
 
 ## Keep watching
 

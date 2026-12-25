@@ -1,6 +1,8 @@
 // Reading dependency files and building the company report. No browser APIs, so it can be tested
 // with `node --test`.
 
+import { parseSbom } from './sbom.js';
+
 export const key = (name) => name.toLowerCase().replace(/[-_.]+/g, '-');
 
 const NAME = String.raw`[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?`;
@@ -79,19 +81,24 @@ function fromPyproject(text) {
 
 export function parseFile(filename, text) {
 	const base = filename.split(/[\\/]/).pop().toLowerCase();
+	if (base.endsWith('.json')) return parseSbom(text).packages;
 	if (base === 'uv.lock' || base === 'poetry.lock') return fromLock(text);
 	if (base.endsWith('.toml')) return fromPyproject(text);
 	return fromRequirements(text);
 }
 
-/** Merge the packages of several files of one repo. A pinned version beats an unpinned one. */
+/** Merge the packages of several files of one repo. A pinned version beats an unpinned one, and
+ *  two different pinned versions are both kept, because each has its own advisories. */
 export function mergePackages(lists) {
 	const seen = new Map();
 	for (const p of lists.flat()) {
 		const k = key(p.name);
-		if (!seen.has(k) || (!seen.get(k).version && p.version)) seen.set(k, p);
+		if (!seen.has(k)) seen.set(k, new Map());
+		const versions = seen.get(k);
+		if (p.version) versions.delete(null);
+		if (!versions.has(p.version) && (p.version || !versions.size)) versions.set(p.version, p);
 	}
-	return [...seen.values()];
+	return [...seen.values()].flatMap((versions) => [...versions.values()]);
 }
 
 const yes = (v) => String(v) === 'true';
@@ -162,6 +169,7 @@ export function buildReport(projects, rows) {
 		total: used.size,
 		tracked,
 		untracked: untracked.map((u) => u.name).sort(),
+		others: untracked.map((u) => ({ name: u.name, repos: u.repos, versions: [...u.versions] })).sort((a, b) => a.name.localeCompare(b.name)),
 		worth: tracked.filter((t) => t.problems.length),
 		stable: tracked.filter((t) => t.stable),
 		median: scores.length ? (scores.length % 2 ? scores[mid] : (scores[mid - 1] + scores[mid]) / 2) : null,
@@ -169,15 +177,91 @@ export function buildReport(projects, rows) {
 	};
 }
 
-export function toCsv(report) {
+/** Every package as one line of the review record, whether or not Faultline tracks it.
+ *  advisories: null when the lookup was not run, so "not looked up" never reads as "none". */
+export function components(report, advisories) {
+	const looked = new Set((advisories?.asked ?? []).map((a) => key(a.name) + '@' + a.version));
+	const found = new Map((advisories?.found ?? []).map((a) => [key(a.name) + '@' + a.version, a.ids]));
+	const versionsOf = (p) =>
+		p.versions.map((version) => {
+			const id = key(p.name ?? p.package) + '@' + version;
+			return { version, advisories: looked.has(id) ? (found.get(id) ?? []) : null };
+		});
+	const fact = (v) => (v == null || v === '' ? null : yes(v));
+	return [
+		...report.tracked.map((t) => ({
+			package: t.package,
+			tracked: true,
+			used_in: t.repos,
+			versions: versionsOf(t),
+			days_since_last_release: t.days == null ? null : Number(t.days),
+			archived_on_github: fact(t.is_archived),
+			not_active_on_pypi: fact(t.is_inactive),
+			health_score: t.score == null ? null : Number(t.score),
+			findings: t.problems.map((p) => p.text),
+			weakest_link: t.path ?? null,
+			others_switched_to: (t.problems.length && t.moved_to) || null
+		})),
+		...report.others.map((o) => ({ package: o.name, tracked: false, used_in: o.repos, versions: versionsOf(o), findings: [] }))
+	];
+}
+
+/** The review record as one JSON file: what went in, what was checked, when, and what was not. */
+export function toRecord({ company, projects, report, advisories, meta, madeAt }) {
+	return {
+		title: 'Dependency review record',
+		made_at: madeAt,
+		company: company || null,
+		made_with: 'https://faultline-umber.vercel.app/teams/',
+		health_data: {
+			as_of: meta?.as_of ?? null,
+			formula_version: meta?.formula_version ?? null,
+			formula: 'https://faultline-umber.vercel.app/about/',
+			credit: 'Package scores by Faultline (Dhatri Neerja), CC BY 4.0.'
+		},
+		advisory_lookup: advisories?.asked ? { source: 'https://osv.dev', at: advisories.at, versions_checked: advisories.asked.length } : null,
+		inputs: projects.map((p) => ({ name: p.name, files: p.files ?? [], pypi_packages: new Set(p.packages.map((x) => key(x.name))).size, entries_not_from_pypi: p.others ?? 0 })),
+		components: components(report, advisories),
+		not_covered: [
+			'Packages marked tracked: false have no health data here.',
+			'Entries that are not PyPI packages were counted and not checked.',
+			'CE marking and conformity of a component were not checked.',
+			'No security tests were run.'
+		],
+		note: 'This supports a review by a person. It does not decide whether a component is acceptable.'
+	};
+}
+
+export function toCsv(report, { advisories = null, meta = null, madeAt = '' } = {}) {
 	const cell = (v) => {
 		let s = v == null ? '' : String(v);
-		if (/^[=+\-@\t]/.test(s)) s = "'" + s; // keep spreadsheets from reading it as a formula
-		return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+		if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // keep spreadsheets from reading it as a formula
+		return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 	};
-	const lines = [['package', 'health_score', 'used_in_repos', 'repos', 'versions', 'findings', 'weakest_link', 'others_switched_to']];
-	for (const t of report.tracked)
-		lines.push([t.package, t.score, t.repos.length, t.repos.join('; '), t.versions.join('; '), t.problems.map((p) => p.text).join('; '), t.path, t.problems.length ? t.moved_to : '']);
-	for (const name of report.untracked) lines.push([name, '', '', '', '', 'not tracked by Faultline', '', '']);
+	const said = (v) => (v == null ? '' : v ? 'yes' : 'no');
+	const lines = [
+		['package', 'health_score', 'used_in_repos', 'repos', 'versions', 'findings', 'weakest_link', 'others_switched_to', 'days_since_last_release', 'archived_on_github', 'not_active_on_pypi', 'advisories_for_these_versions', 'health_data_from', 'report_made_at', 'decision', 'reviewed_by']
+	];
+	for (const c of components(report, advisories)) {
+		const osv = c.versions.map((v) => `${v.version}: ${v.advisories == null ? 'not looked up' : v.advisories.join(' ') || 'none listed'}`);
+		lines.push([
+			c.package,
+			c.health_score,
+			c.used_in.length,
+			c.used_in.join('; '),
+			c.versions.map((v) => v.version).join('; '),
+			c.tracked ? c.findings.join('; ') : 'not tracked by Faultline',
+			c.weakest_link,
+			c.others_switched_to,
+			c.days_since_last_release,
+			said(c.archived_on_github),
+			said(c.not_active_on_pypi),
+			osv.join('; ') || 'no exact version given',
+			c.tracked ? meta?.as_of : '',
+			madeAt,
+			'',
+			''
+		]);
+	}
 	return lines.map((l) => l.map(cell).join(',')).join('\n');
 }

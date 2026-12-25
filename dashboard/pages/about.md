@@ -67,7 +67,7 @@ None of these change a score.
 - **Weakest link** shows the path to the dependency that adds the most risk to a package.
 - **Licences worth checking** flags a permissively licensed package whose dependency tree includes GPL or AGPL code. It is read automatically from PyPI metadata and is not legal advice.
 - **Trends** lists packages whose downloads are rising, packages released again after two or more years of silence, packages by launch year, and what happens to pull requests.
-- **Check my project** and **For teams** run in your browser. The one step that sends anything out is the optional lookup of your pinned versions on OSV, and it only runs when you press the button.
+- **Check my project** and **For teams** run in your browser. The one step that sends anything out is the optional lookup of your pinned versions on OSV, and it only runs when you press the button. For teams also reads SBOM files, and its review record lists what was checked, on which date and in which files, next to the checks named in [recital 34 of the EU Cyber Resilience Act](https://eur-lex.europa.eu/eli/reg/2024/2847/oj). It covers part of two of the four, and it does not make a product compliant.
 
 ## What others switched to
 

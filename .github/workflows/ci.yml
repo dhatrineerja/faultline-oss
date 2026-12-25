@@ -18,6 +18,7 @@ jobs:
       - run: pip install -e ".[pipeline,dev,transform,graph]"
       - run: ruff check src tests ops
       - run: pytest -q
+      - run: node --test dashboard/components/*.test.mjs dashboard/components/teams/*.test.mjs
       # No lake in CI, so this checks that every model, test and macro still compiles; the data
       # tests run where the lake is (see transform/README.md).
       - run: dbt parse --profiles-dir .

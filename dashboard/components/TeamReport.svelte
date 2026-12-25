@@ -1,11 +1,13 @@
 <script>
 	import { onMount } from 'svelte';
-	import { parseFile, mergePackages, buildReport, toCsv, key } from './teams/report.js';
+	import { parseFile, mergePackages, buildReport, toCsv, toRecord, key } from './teams/report.js';
+	import { parseSbom, looksLikeSbom } from './teams/sbom.js';
 	export let data = [];
+	export let meta = []; // one row: the date and formula version of the health data
 
 	const FILES = ['requirements.txt', 'pyproject.toml', 'uv.lock', 'poetry.lock'];
 	const MAX_REPOS = 30;
-	const isDependencyFile = (name) => FILES.includes(name) || /^requirements.*\.txt$/.test(name);
+	const isDependencyFile = (name) => FILES.includes(name) || /^requirements.*\.txt$/.test(name) || looksLikeSbom(name);
 
 	let company = '';
 	let projects = [];
@@ -15,12 +17,19 @@
 	let selected = null;
 	let advisories = null;
 	let checking = false;
+	let includeOthers = false;
 
-	function add(name, packages) {
+	// A fingerprint of each file, so the record shows exactly what was reviewed
+	async function fingerprint(name, bytes) {
+		const hash = await crypto.subtle.digest('SHA-256', bytes);
+		return { name, sha256: [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('') };
+	}
+
+	function add(name, packages, files = [], others = 0) {
 		if (!packages.length) return false;
 		let unique = name;
 		for (let n = 2; projects.some((p) => p.name === unique); n++) unique = `${name} (${n})`;
-		projects = [...projects, { name: unique, packages }];
+		projects = [...projects, { name: unique, packages, files, others }];
 		advisories = null;
 		return true;
 	}
@@ -28,17 +37,31 @@
 	async function addFiles(event) {
 		message = '';
 		const groups = new Map();
+		const unread = [];
 		for (const file of event.target.files) {
 			const path = file.webkitRelativePath;
 			if (path && (!isDependencyFile(file.name) || /(^|\/)(node_modules|\.venv|venv|\.git|site-packages)\//.test(path))) continue;
 			const parts = path ? path.split('/') : [];
-			const name = !path ? file.name.replace(/\.(txt|toml|lock|in)$/, '') : parts.length > 2 ? parts[1] : parts[0];
-			if (!groups.has(name)) groups.set(name, []);
-			groups.get(name).push(parseFile(file.name, await file.text()));
+			const name = !path ? file.name.replace(/(\.(cdx|spdx))?\.(txt|toml|lock|in|json)$/, '') : parts.length > 2 ? parts[1] : parts[0];
+			const bytes = await file.arrayBuffer();
+			const text = new TextDecoder().decode(bytes);
+			let read;
+			try {
+				read = file.name.toLowerCase().endsWith('.json') ? parseSbom(text) : { packages: parseFile(file.name, text), others: 0 };
+			} catch (e) {
+				unread.push(`${file.name} ${e.message}.`);
+				continue;
+			}
+			if (!groups.has(name)) groups.set(name, { lists: [], files: [], others: 0 });
+			const group = groups.get(name);
+			group.lists.push(read.packages);
+			group.others += read.others;
+			group.files.push(await fingerprint(path || file.name, bytes));
 		}
 		let added = 0;
-		for (const [name, lists] of groups) added += add(name, mergePackages(lists));
-		if (!added) message = 'No packages found in those files. We read requirements.txt, pyproject.toml, uv.lock and poetry.lock.';
+		for (const [name, g] of groups) added += add(name, mergePackages(g.lists), g.files, g.others);
+		if (!added && !unread.length) message = 'No Python packages found in those files. We read requirements.txt, pyproject.toml, uv.lock, poetry.lock, and CycloneDX or SPDX files in JSON.';
+		else message = unread.join(' ');
 		event.target.value = '';
 	}
 
@@ -67,12 +90,15 @@
 			let done = 0, added = 0;
 			for (let at = 0; at < repos.length; at += 6) {
 				await Promise.all(repos.slice(at, at + 6).map(async (repo) => {
-					const lists = [];
+					const lists = [], files = [];
 					for (const file of FILES) {
 						const res = await fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${file}`).catch(() => null);
-						if (res?.ok) lists.push(parseFile(file, await res.text()));
+						if (!res?.ok) continue;
+						const bytes = await res.arrayBuffer();
+						lists.push(parseFile(file, new TextDecoder().decode(bytes)));
+						files.push(await fingerprint(`github.com/${repo}/${file}`, bytes));
 					}
-					added += add(repo.split('/')[1], mergePackages(lists));
+					added += add(repo.split('/')[1], mergePackages(lists), files);
 					busy = `Read ${++done} of ${repos.length} repos…`;
 				}));
 			}
@@ -179,6 +205,7 @@
 		checking = true;
 		const asked = [];
 		for (const t of report.tracked) for (const v of t.versions) asked.push({ name: t.package, version: v });
+		if (includeOthers) for (const o of report.others) for (const v of o.versions) asked.push({ name: o.name, version: v });
 		try {
 			const found = [];
 			for (let at = 0; at < asked.length; at += 500) {
@@ -195,16 +222,24 @@
 					if (ids.length) found.push({ ...part[i], ids: ghsa.length ? ghsa : ids });
 				});
 			}
-			advisories = { checked: asked.length, found };
+			advisories = { asked, found, at: new Date().toISOString() };
 		} catch {
 			advisories = { error: 'OSV could not be reached. Try again in a minute.' };
 		}
 		checking = false;
 	}
 
-	function download() {
-		const url = URL.createObjectURL(new Blob([toCsv(report)], { type: 'text/csv' }));
-		const a = Object.assign(document.createElement('a'), { href: url, download: (company || 'company') + '-faultline-report.csv' });
+	$: about = Array.from(meta)[0] ?? null;
+	$: othersPinned = report ? report.others.reduce((n, o) => n + o.versions.length, 0) : 0;
+	$: notPypi = projects.reduce((n, p) => n + (p.others ?? 0), 0);
+	$: noVersion = report ? [...report.tracked, ...report.others].filter((p) => !p.versions.length).length : 0;
+	$: today = report && new Date().toISOString().slice(0, 10);
+
+	function download(kind) {
+		const madeAt = new Date().toISOString();
+		const text = kind === 'csv' ? toCsv(report, { advisories, meta: about, madeAt }) : JSON.stringify(toRecord({ company, projects, report, advisories, meta: about, madeAt }), null, 2);
+		const url = URL.createObjectURL(new Blob([text], { type: kind === 'csv' ? 'text/csv' : 'application/json' }));
+		const a = Object.assign(document.createElement('a'), { href: url, download: `${company || 'company'}-dependency-review-${madeAt.slice(0, 10)}.${kind}` });
 		a.click();
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
 	}
@@ -222,11 +257,11 @@
 				<button type="button" on:click={addFromGitHub} disabled={!!busy}>{busy || 'Read from GitHub'}</button>
 			</div>
 			<div class="fl-card">
-				<h3>Private repos</h3>
-				<p class="fl-note">Add their <code>requirements.txt</code>, <code>pyproject.toml</code>, <code>uv.lock</code> or <code>poetry.lock</code>. A folder with one subfolder per repo works best.</p>
+				<h3>Private repos or an SBOM</h3>
+				<p class="fl-note">Add their <code>requirements.txt</code>, <code>pyproject.toml</code>, <code>uv.lock</code> or <code>poetry.lock</code>, or an SBOM (CycloneDX or SPDX, as JSON). A folder with one subfolder per repo works best.</p>
 				<div class="buttons">
 					<label class="file">Choose a folder<input type="file" webkitdirectory on:change={addFiles} /></label>
-					<label class="file">Choose files<input type="file" multiple accept=".txt,.toml,.lock,.in" on:change={addFiles} /></label>
+					<label class="file">Choose files<input type="file" multiple accept=".txt,.toml,.lock,.in,.json" on:change={addFiles} /></label>
 				</div>
 				<p class="fl-note">Files are read in your browser and are not uploaded.</p>
 			</div>
@@ -235,7 +270,7 @@
 		{#if projects.length}
 			<ul class="chips">
 				{#each projects as p}
-					<li>{p.name} <span>{p.packages.length}</span><button type="button" on:click={() => remove(p.name)} aria-label={'Remove ' + p.name}>×</button></li>
+					<li>{p.name} <span>{new Set(p.packages.map((x) => key(x.name))).size}</span><button type="button" on:click={() => remove(p.name)} aria-label={'Remove ' + p.name}>×</button></li>
 				{/each}
 			</ul>
 		{:else}
@@ -249,7 +284,7 @@
 				<h2>{company || 'Your'}{company ? ' dependency report' : ' dependency report'}</h2>
 				<div class="buttons">
 					<button type="button" on:click={() => window.print()}>Save as PDF</button>
-					<button type="button" on:click={download}>Download CSV</button>
+					<button type="button" on:click={() => download('csv')}>Download CSV</button>
 				</div>
 			</div>
 			<div class="tiles">
@@ -338,12 +373,15 @@
 						</tbody>
 					</table></div>
 				{:else}
-					<p>OSV lists nothing for the {advisories.checked} pinned versions we checked.</p>
+					<p>OSV lists nothing for the {advisories.asked.length} pinned versions we checked.</p>
 				{/if}
 			{/if}
 			{#if !advisories || advisories.error}
-				{#if report.tracked.some((t) => t.versions.length)}
-					<p class="fl-note noprint">This looks up your pinned versions on OSV.dev. It is the one step that sends anything out: the names and versions of tracked packages go to OSV. Nothing runs until you press it.</p>
+				{#if othersPinned}
+					<label class="tick noprint"><input type="checkbox" bind:checked={includeOthers} /> Also look up the {othersPinned} pinned versions Faultline does not track. This sends their names too, including any internal packages.</label>
+				{/if}
+				{#if report.tracked.some((t) => t.versions.length) || (includeOthers && othersPinned)}
+					<p class="fl-note noprint">This looks up your pinned versions on OSV.dev. It is the one step that sends anything out: the names and versions of tracked packages go to OSV{includeOthers ? ', and the rest too, because you ticked the box' : ''}. Nothing runs until you press it.</p>
 					<p><button type="button" on:click={checkVersions} disabled={checking}>{checking ? 'Checking…' : 'Check my versions'}</button></p>
 				{:else}
 					<p class="fl-note noprint">None of these files pin exact versions, so there is nothing to check. A uv.lock or poetry.lock has them.</p>
@@ -373,9 +411,25 @@
 			{/if}
 
 			{#if report.untracked.length}
-				<h3>Not checked ({report.untracked.length})</h3>
-				<p class="fl-note">These are outside the 2,000 packages Faultline tracks, or are your own: {report.untracked.join(', ')}.</p>
+				<h3>Not tracked ({report.untracked.length})</h3>
+				<p class="fl-note">These are outside the 2,000 packages Faultline tracks, or are your own, so there is no health data for them: {report.untracked.join(', ')}.</p>
 			{/if}
+
+			<h3 id="record">Review record</h3>
+			<p>Made on {today} (UTC){#if about}, with health data from {about.as_of}{/if}. If you sell software or connected products in the EU, the <a href="https://eur-lex.europa.eu/eli/reg/2024/2847/oj" target="_blank" rel="noopener">Cyber Resilience Act</a> will ask you to exercise due diligence on the components you build in, open source included, from 11 December 2027. Its recital 34 names four kinds of check. This is what the report has for each:</p>
+			<div class="scroll"><table>
+				<thead><tr><th>Check named in recital 34</th><th>In this report</th></tr></thead>
+				<tbody>
+					<tr><td>The component gets regular security updates, for example from its update history</td><td>In part: the time since the last release, and whether it is archived or marked inactive, for {report.tracked.length} of {report.total} packages. It does not separate security updates from other releases.</td></tr>
+					<tr><td>It is free from vulnerabilities listed in public databases</td><td>{#if advisories?.asked}In part: {advisories.asked.length} exact versions looked up on OSV on {advisories.at.slice(0, 10)}, {advisories.found.length} with known advisories.{:else}Not done yet. Use "Check my versions" above.{/if}{noVersion ? ` ${noVersion} packages have no exact version in your files, so they cannot be looked up.` : ''}</td></tr>
+					<tr><td>Its manufacturer has shown conformity, for example with a CE marking</td><td>Not covered.</td></tr>
+					<tr><td>Further security tests</td><td>Not covered.</td></tr>
+				</tbody>
+			</table></div>
+			{#if notPypi}<p>{notPypi} entries in your SBOM are not PyPI packages. They were counted and not checked.</p>{/if}
+			<p class="fl-note">This supports your review. It does not decide whether a component is acceptable, and having it does not make a product compliant. Not legal advice.</p>
+			<p class="noprint"><button type="button" on:click={() => download('json')}>Download the record</button></p>
+			<p class="fl-note noprint">One JSON file with the date, a fingerprint of every file you gave us, and each package with what was and was not checked. The CSV has the same packages with empty columns for your decision and reviewer.</p>
 		</div>
 	{/if}
 </div>
@@ -390,6 +444,8 @@
 	button, .file { display: inline-block !important; padding: 9px 18px; border-radius: 999px; border: 1.5px solid var(--fl-walnut); background: transparent; color: var(--fl-walnut); font-size: 15px; cursor: pointer; margin: 0; }
 	button:disabled { opacity: 0.55; cursor: default; }
 	.file input { display: none; }
+	.tick { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 10px 0; }
+	.tick input { margin-top: 4px; }
 	.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 	.message { color: #A8452E; }
 	.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 16px 0; }
@@ -407,7 +463,7 @@
 	.findings p { margin: 8px 0 0; }
 	.alt { font-size: 14px; }
 	.tags { display: flex; flex-wrap: wrap; gap: 6px; }
-	.scroll { overflow-x: auto; }
+	.scroll { overflow-x: auto; margin: 10px 0 14px; }
 	table { width: 100%; border-collapse: collapse; font-size: 14px; }
 	th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--fl-line); vertical-align: top; }
 	th { background: #BCD1DE; font-weight: 500; }

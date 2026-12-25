@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFile, mergePackages, buildReport, problemsOf, toCsv } from './report.js';
+import { parseFile, mergePackages, buildReport, problemsOf, toCsv, toRecord } from './report.js';
 
 test('requirements.txt', () => {
 	const text = 'requests==2.31.0\nflask>=2  # web\n-r other.txt\nuvicorn[standard]==0.30.1 ; python_version > "3.8"\nnumpy\nhttps://example.com/x.whl\n';
@@ -59,11 +59,38 @@ test('report ranks by severity times the number of repos, and counts coverage', 
 });
 
 test('csv cannot start a spreadsheet formula', () => {
-	const csv = toCsv({ tracked: [], untracked: ['=cmd'] });
+	const csv = toCsv({ tracked: [], others: [{ name: '=cmd', repos: [], versions: [] }] });
 	assert.match(csv, /\n'=cmd,/);
 });
 
 test('pyproject: optional groups and dependency groups count too', () => {
 	const text = '[project]\nname = "app"\ndependencies = ["httpx"]\n[project.optional-dependencies]\ndev = [\n  "pytest>=8",\n  "ruff",\n]\ndocs = ["mkdocs"]\n[dependency-groups]\nlint = ["mypy==1.10"]\n[tool.x]\nnope = ["no"]\n';
 	assert.deepEqual(parseFile('pyproject.toml', text).map((p) => p.name), ['httpx', 'pytest', 'ruff', 'mkdocs', 'mypy']);
+});
+
+test('two pinned versions of one package are both kept', () => {
+	const six = (version) => ({ name: 'six', version });
+	assert.deepEqual(mergePackages([[six('1.15.0'), six(null)], [six('1.16.0'), six('1.15.0')]]), [six('1.15.0'), six('1.16.0')]);
+});
+
+test('the record never reads "not looked up" as "no advisories"', () => {
+	const projects = [{ name: 'api', others: 3, files: [{ name: 'sbom.json', sha256: 'ab' }], packages: [{ name: 'Six', version: '1.0' }, { name: 'six', version: '2.0' }, { name: 'ours', version: '9' }] }];
+	const report = buildReport(projects, [{ package: 'six', score: 80, days: 10, is_archived: 'false' }]);
+	const asked = [{ name: 'six', version: '1.0' }, { name: 'six', version: '2.0' }];
+	const make = (advisories) => toRecord({ projects, report, advisories, meta: { as_of: '2026-12-25' }, madeAt: 'now' });
+
+	assert.equal(make(null).advisory_lookup, null);
+	assert.deepEqual(make(null).components[0].versions.map((v) => v.advisories), [null, null]);
+	assert.equal(make({ error: 'x' }).advisory_lookup, null);
+
+	const record = make({ at: 'then', asked, found: [{ name: 'six', version: '1.0', ids: ['GHSA-1'] }] });
+	assert.deepEqual(record.components[0].versions, [{ version: '1.0', advisories: ['GHSA-1'] }, { version: '2.0', advisories: [] }]);
+	assert.deepEqual(record.components[1].versions, [{ version: '9', advisories: null }]);
+	assert.equal(record.components[0].not_active_on_pypi, null); // unknown stays unknown
+	assert.equal(record.inputs[0].entries_not_from_pypi, 3);
+	assert.equal(record.inputs[0].pypi_packages, 2);
+
+	const csv = toCsv(report, { advisories: { asked, found: [] }, madeAt: 'now' });
+	assert.match(csv, /1\.0: none listed; 2\.0: none listed/);
+	assert.match(csv, /ours,.*9: not looked up/);
 });
