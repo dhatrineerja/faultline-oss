@@ -1,6 +1,8 @@
 # Accounts: the plan
 
-Written 26 December 2026. Nothing here is live. The first version does one thing: sign in, choose packages to watch, get an email when something changes.
+**Parked on 26 December 2026.** Sending email needs a domain we own, and the owner decided not to buy one. Alerts work without accounts instead: a list remembered in the visitor's own browser, one feed per package, and the GitHub Action, whose issue GitHub sends by email. Pick this plan up again if people ask for accounts.
+
+Nothing here is live. The first version does one thing: sign in, choose packages to watch, get an email when something changes.
 
 ## What a user can do
 

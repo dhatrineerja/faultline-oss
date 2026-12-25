@@ -35,4 +35,11 @@ left join moves m on m.package = s.package
 order by s.package
 ```
 
-<ProjectCheck data={check_rows} />
+```sql check_changes
+select strftime(cast(seen_on as date), '%d %b %Y') as day, package, text
+from faultline.changes where package is not null and package <> ''
+    and cast(seen_on as date) >= current_date - interval 90 day
+order by cast(seen_on as date) desc, package
+```
+
+<ProjectCheck data={check_rows} changes={check_changes} />

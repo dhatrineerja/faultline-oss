@@ -15,7 +15,7 @@ inputs:
     description: On pull requests, comment with the packages the pull request adds that are worth a look.
     default: "true"
   open-issue:
-    description: On other events, keep one open issue up to date with the full report. Needs issues write permission.
+    description: On other events, keep one open issue up to date with the full report, with a comment when something new is found. Needs issues write permission.
     default: "false"
   webhook-url:
     description: A Slack or Discord incoming-webhook URL, kept in a repository secret. When set, a short message is posted if anything is worth a look. Nothing is sent otherwise.
@@ -72,7 +72,12 @@ runs:
         title="Faultline dependency report"
         number=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
         if [ -s "$RUNNER_TEMP/faultline.md" ] && ! grep -q "^Nothing stood out" "$RUNNER_TEMP/faultline.md"; then
-          if [ -n "$number" ]; then gh issue edit "$number" --body-file "$RUNNER_TEMP/faultline.md"
+          if [ -n "$number" ]; then
+            # GitHub sends no email for an edit, so anything new is also posted as a comment
+            gh issue view "$number" --json body --jq .body > "$RUNNER_TEMP/faultline-before.md"
+            python "${{ github.action_path }}/faultline_check.py" --compare "$RUNNER_TEMP/faultline-before.md" "$RUNNER_TEMP/faultline.md" > "$RUNNER_TEMP/faultline-news.md"
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/faultline.md"
+            if [ -s "$RUNNER_TEMP/faultline-news.md" ]; then gh issue comment "$number" --body-file "$RUNNER_TEMP/faultline-news.md"; fi
           else gh issue create --title "$title" --body-file "$RUNNER_TEMP/faultline.md"; fi
         elif [ -n "$number" ]; then
           gh issue close "$number" --comment "Nothing worth a look in the latest check."

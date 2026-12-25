@@ -46,6 +46,10 @@ On pull requests it only looks at packages the pull request adds, so it does not
 
 Run it locally: `python action/faultline_check.py --root . --out report.md`.
 
+## Get an email
+
+Set `open-issue: "true"` and run it on a schedule, as in the example above. The first report opens an issue, and later runs add a comment only when they find something new. GitHub emails both to everyone who watches the repository, if their GitHub notification settings allow email. Nothing else is needed, and no address is given to Faultline.
+
 ## Chat message (Slack or Discord)
 
 Keep an incoming-webhook URL in a repository secret and pass it in:

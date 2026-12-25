@@ -113,3 +113,25 @@ def test_chat_message_only_when_something_stands_out():
 def test_webhook_refuses_plain_http_and_never_raises():
     assert check.post_webhook("http://example.com/x", "hi") is False
     assert check.post_webhook("https://localhost:9/none", "hi") is False
+
+
+def test_only_new_findings_are_news(tmp_path, capsys, monkeypatch):
+    table = scores(tmp_path)
+
+    def report(*names, as_of="2026-12-17"):
+        return check.markdown(check.scan({".": set(names)}, table), as_of, "Check")
+
+    first = report("old-lib", "fine")
+    assert check.news(first, report("old-lib", "fine", as_of="2026-12-24")) == ""
+    text = check.news(first, report("old-lib", "gone"))
+    assert "`gone`" in text and "archived on GitHub" in text and "old-lib" not in text
+    assert check.news(report("gone"), report("fine")) == ""  # a finding that went away
+    assert "`gone`" in check.news(report("fine"), report("gone"))
+    assert check.news("a report from before this existed", first) == ""
+
+    (tmp_path / "a.md").write_text(first, encoding="utf-8")
+    (tmp_path / "b.md").write_text(report("gone"), encoding="utf-8")
+    argv = ["x", "--compare", str(tmp_path / "a.md"), str(tmp_path / "b.md")]
+    monkeypatch.setattr("sys.argv", argv)
+    assert check.main() == 0
+    assert "New since the last check" in capsys.readouterr().out

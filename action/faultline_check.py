@@ -39,6 +39,7 @@ SKIP_DIRS = {
     ".tox",
 }
 FILES = ("pyproject.toml", "uv.lock", "poetry.lock")
+MARK = "<!-- faultline-findings: "
 CATEGORIES = ("archived", "inactive", "advisory", "low-activity")
 
 NAME = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
@@ -234,7 +235,36 @@ def markdown(result: dict, as_of: str, heading: str) -> str:
         "maintenance activity: a reason to look, not proof something is wrong. "
         f"[How the score works]({SITE}/about/)"
     )
+    # not shown on GitHub; lets the next run tell what is new, even past the 25 listed above
+    flagged = {t["row"]["package"]: [text for _, text in t["findings"]] for t in result["worth"]}
+    lines += ["", f"{MARK}{json.dumps(flagged)} -->"]
     return "\n".join(lines) + "\n"
+
+
+def flagged_in(report: str) -> dict[str, list[str]] | None:
+    """The packages and findings of an earlier report, or None if it does not carry them."""
+    m = re.search(re.escape(MARK) + r"(\{.*\}) -->", report)
+    try:
+        return json.loads(m.group(1)) if m else None
+    except ValueError:
+        return None
+
+
+def news(before: str, after: str) -> str:
+    """What to say about the difference between two reports; empty when nothing new was found.
+    Scores move every day, so only findings count."""
+    old, new = flagged_in(before), flagged_in(after)
+    if old is None or new is None:
+        return ""
+    lines = []
+    for name, reasons in new.items():
+        added = [r for r in reasons if r not in old.get(name, [])]
+        if added:
+            lines.append(f"- [`{name}`]({SITE}/packages/{name}/): {'; '.join(added)}")
+    if not lines:
+        return ""
+    more = [f"- and {len(lines) - 25} more"] if len(lines) > 25 else []
+    return "\n".join(["New since the last check:", "", *lines[:25], *more]) + "\n"
 
 
 def chat_message(result: dict, as_of: str, label: str = "") -> str:
@@ -297,7 +327,17 @@ def main() -> int:
         default="",
         help="name of an environment variable that holds a chat webhook URL (Slack, Discord)",
     )
+    ap.add_argument(
+        "--compare",
+        nargs=2,
+        type=Path,
+        metavar=("OLD", "NEW"),
+        help="only print what the second report has that the first did not",
+    )
     args = ap.parse_args()
+    if args.compare:
+        print(news(*(p.read_text(encoding="utf-8") for p in args.compare)), end="")
+        return 0
 
     bad = set(filter(None, (c.strip() for c in args.fail_on.split(",")))) - set(CATEGORIES)
     if bad:
