@@ -14,6 +14,14 @@ from faultline.rising
 order by growth desc
 ```
 
+```sql switches
+select package, '/packages/' || package || '/#switched' as link, switched_to,
+    cast(recent as integer) as recent, cast(publishers as integer) as publishers, caution
+from faultline.switches
+where cast(recent as integer) >= 5
+order by recent desc, package
+```
+
 ```sql returned
 select package, '/packages/' || package || '/' as link, version,
     strftime(cast(released_on as date), '%d %b %Y') as released,
@@ -45,6 +53,18 @@ Packages whose downloads grew by half or more: the last 90 days compared with th
   <Column id=growth title="Growth" fmt='0.0"×"' />
   <Column id=last_90_days title="Downloads, last 90 days" fmt='#,##0' />
   <Column id=score title="Health score" fmt="0.0" />
+</DataTable>
+
+## What people are switching to
+
+When a package drops one dependency and adds another in the same small release, that is a sign of a switch. Counted across every package on PyPI, by how many different publishers did it in the last 12 months. [How this is counted](/about/#what-others-switched-to)
+
+<DataTable data={switches} link=link rows=15>
+  <Column id=package title="Dropped" />
+  <Column id=switched_to title="Added" />
+  <Column id=recent title="Publishers, last 12 months" />
+  <Column id=publishers title="Last 5 years" />
+  <Column id=caution title="Careful" />
 </DataTable>
 
 ## Released again after years

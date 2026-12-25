@@ -34,7 +34,7 @@ limit 50
   <Column id=confidence />
   <Column id=days_since_release title="Days since release" />
   <Column id=is_archived title="Archived" />
-  <Column id=is_inactive title="Inactive on PyPI" />
+  <Column id=is_inactive title="Not active on PyPI" />
 </DataTable>
 
 Low-confidence scores rest on only two measures.

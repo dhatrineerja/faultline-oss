@@ -4,7 +4,9 @@ Writes three small tables to the lake, each replaced whole per snapshot date:
   pypi/packages/snapshot=YYYY-MM-DD/part.parquet   one row per package
   pypi/releases/snapshot=YYYY-MM-DD/part.parquet   one row per package version
   pypi/about/snapshot=YYYY-MM-DD/part.parquet      description, keywords and licence, for search
-Release recency and the "deprecated" flag (Development Status :: 7 - Inactive) come from here.
+Release recency and the "inactive" flag come from here. A package is inactive if its classifiers say
+"Development Status :: 7 - Inactive", or if PyPI itself lists the project as archived, deprecated or
+quarantined (PEP 792). The flag is shown on the site and is not part of the score.
 """
 
 import argparse
@@ -24,6 +26,8 @@ from faultline.lake.runlog import describe, lake_size, write_run_record
 from faultline.lake.store import lake_dir, upload_batch
 
 URL = "https://pypi.org/pypi/{name}/json"
+SIMPLE_URL = "https://pypi.org/simple/{name}/"
+SIMPLE = {"Accept": "application/vnd.pypi.simple.v1+json"}
 INACTIVE = "Development Status :: 7 - Inactive"
 WORKERS = 8
 
@@ -78,8 +82,8 @@ def about(name: str, info: dict) -> dict:
     }
 
 
-def parse(name: str, doc: dict) -> tuple[dict, list[dict]]:
-    """Turn one PyPI JSON document into a package row and its release rows."""
+def parse(name: str, doc: dict, status: str = "active") -> tuple[dict, list[dict]]:
+    """Turn one PyPI JSON document and project status into a package row and its release rows."""
     releases = []
     for version, files in (doc.get("releases") or {}).items():
         times = [f["upload_time_iso_8601"] for f in files if f.get("upload_time_iso_8601")]
@@ -98,7 +102,8 @@ def parse(name: str, doc: dict) -> tuple[dict, list[dict]]:
     row = {
         "package": name,
         "found": True,
-        "inactive": INACTIVE in (info.get("classifiers") or []),
+        "inactive": INACTIVE in (info.get("classifiers") or []) or status not in ("active", ""),
+        "status": status,  # for the run record; "" means PyPI did not answer
         "latest_version": info.get("version"),
         "release_count": len(releases),
         "first_release_at": min(kept) if kept else None,
@@ -106,6 +111,18 @@ def parse(name: str, doc: dict) -> tuple[dict, list[dict]]:
         **about(name, info),  # written to its own table; the packages schema drops these keys
     }
     return row, releases
+
+
+def project_status(client: httpx.Client, name: str) -> str:
+    """PyPI's own status marker. Empty if it could not be read."""
+    for _ in range(3):
+        try:
+            resp = client.get(SIMPLE_URL.format(name=name), headers=SIMPLE)
+            if resp.status_code == 200:
+                return (resp.json().get("project-status") or {}).get("status", "active")
+        except (httpx.HTTPError, ValueError):
+            continue
+    return ""
 
 
 def fetch(client: httpx.Client, name: str) -> tuple[dict, list[dict]]:
@@ -117,7 +134,7 @@ def fetch(client: httpx.Client, name: str) -> tuple[dict, list[dict]]:
         if resp.status_code == 404:
             break
         if resp.status_code == 200:
-            return parse(name, resp.json())
+            return parse(name, resp.json(), project_status(client, name))
     missing = {"package": name, "found": False, "inactive": False, "release_count": 0}
     return missing, []
 
@@ -149,11 +166,13 @@ def run(root: Path, upload: bool) -> None:
         files.append((path, path.relative_to(root).as_posix()))
 
     not_found = [r["package"] for r in package_rows if not r["found"]]
+    status_unknown = sum(r.get("status") == "" for r in package_rows)
     record = {
         "started_at": started.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "packages": len(names),
         "releases": len(release_rows),
         "inactive": sum(r["inactive"] for r in package_rows),
+        "status_unknown": status_unknown,
         "missing_repos": not_found,
         **(lake_size() if upload else {}),
     }
@@ -164,7 +183,8 @@ def run(root: Path, upload: bool) -> None:
         )
     print(
         f"{len(names)} packages, {len(release_rows)} releases, "
-        f"{record['inactive']} inactive, {len(not_found)} not found; {describe(record)}",
+        f"{record['inactive']} inactive, {status_unknown} with unknown status, "
+        f"{len(not_found)} not found; {describe(record)}",
         file=sys.stderr,
     )
 

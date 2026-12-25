@@ -164,7 +164,7 @@ def findings(row: dict) -> list[tuple[str, str]]:
     if yes(row.get("is_archived")):
         out.append(("archived", "archived on GitHub"))
     if yes(row.get("is_inactive")):
-        out.append(("inactive", "marked inactive on PyPI"))
+        out.append(("inactive", "not active on PyPI"))
     if float(row.get("open_advisories") or 0) > 0:
         out.append(("advisory", "unfixed security advisory on its newest release"))
     if not yes(row.get("possibly_stable")):

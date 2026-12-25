@@ -69,6 +69,17 @@ None of these change a score.
 - **Trends** lists packages whose downloads are rising, packages released again after two or more years of silence, packages by launch year, and what happens to pull requests.
 - **Check my project** and **For teams** run in your browser. The one step that sends anything out is the optional lookup of your pinned versions on OSV, and it only runs when you press the button.
 
+## What others switched to
+
+When a release of a package stops requiring one dependency and starts requiring another, that is a sign of a switch. Faultline looks for this in the last five years of releases of every package on PyPI, not only the 2,000 it tracks.
+
+- **It counts publishers, not packages**, so a company with 200 packages counts once.
+- **Only small changes count**: at most three dependencies dropped and three added. Bigger rewrites say little about what replaced what. Optional extras are ignored.
+- **A suggestion has to stand out**: at least 5 publishers, at least 5% of those that dropped the package, and added at least 5 times as often as when any other dependency is dropped.
+- **It can be wrong.** Two changes in one release may be unrelated, and dropping a package for something built into Python does not show up. In [a check against known switches](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/switch-check.md), 11 of 12 were found, and 1 of 4 packages that should have had no suggestion got one.
+
+It is not part of the health score.
+
 ## Known biases
 
 The score is built from judgement calls, so it is not neutral. These are the biases we know about, so you can allow for them.

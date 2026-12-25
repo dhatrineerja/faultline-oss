@@ -53,6 +53,20 @@ where m.package = '${params.package}'
 order by cast(m.similarity as double) desc
 ```
 
+```sql switched
+select switched_to as name, cast(publishers as integer) as publishers, cast(recent as integer) as recent,
+    cast(dropped_by as integer) as dropped_by, cast(tracked as varchar) = 'true' as tracked, score, caution
+from faultline.switches where package = '${params.package}'
+order by publishers desc, name
+```
+
+```sql came_from
+select package as name, cast(publishers as integer) as publishers
+from faultline.switches where switched_to = '${params.package}'
+order by publishers desc, name
+limit 8
+```
+
 ```sql licence_flags
 select dependency, dependency_license, cast(depth as integer) as depth
 from faultline.licence_flags
@@ -105,7 +119,7 @@ limit 12
     {#if String(r.possibly_stable) === 'true'}
     <p class="fl-note"><b>A low score may not be bad news here.</b> The score measures recent maintenance activity. This package is quiet, but {r.dependents_total} tracked packages rely on it, it is not archived and we know of no unfixed security advisory. It may simply be finished.</p>
     {/if}
-    <p class="fl-note">{r.n_components} of 6 activity and release measures available. Archived on GitHub: {r.is_archived}. Marked inactive on PyPI: {r.is_inactive}.</p>
+    <p class="fl-note">{r.n_components} of 6 activity and release measures available. Archived on GitHub: {r.is_archived}. Inactive, archived or quarantined on PyPI: {r.is_inactive}.</p>
     {/each}
   </div>
 </div>
@@ -192,6 +206,30 @@ limit 12
     {/each}
   </p>
   <p class="fl-note">Of everything this package installs, {weak[weak.length - 1].name} adds the most dependency risk. Its own score, before its dependencies are counted, is {Number(weak[weak.length - 1].own_score).toFixed(1)}. {weak.length === 1 ? 'It is a direct dependency.' : 'It is ' + weak.length + ' steps away, and risk counts for less with each step.'}</p>
+</div>
+{/if}
+
+{#if switched.length > 0}
+<div class="fl-card fl-reveal fl-weak" id="switched">
+  <div class="head">What others switched to</div>
+  <p class="fl-note">In the last five years, {switched[0].dropped_by} publishers dropped {params.package} in a small, focused release. This is what they most often added in that same release:</p>
+  <ul class="fl-links">
+  {#each switched as s}
+    <li>{#if s.tracked}<a href={'/packages/' + s.name + '/'}>{s.name}</a>{:else}<a href={'https://pypi.org/project/' + s.name + '/'}>{s.name}</a>{/if}<span>{#if s.caution}<span class="fl-tag low">{s.caution}</span> {/if}{s.publishers} publishers, {s.recent} in the last year{s.score == null ? '' : ' · score ' + Number(s.score).toFixed(1)}</span></li>
+  {/each}
+  </ul>
+  <p class="fl-note">Counted from the release history of every package on PyPI. It shows what people did, not that the new package is a drop-in replacement or that there is anything wrong with this one. <a href="/about/#what-others-switched-to">How this is counted</a></p>
+</div>
+{/if}
+
+{#if came_from.length > 0}
+<div class="fl-card fl-reveal fl-weak">
+  <div class="head">People switched here from</div>
+  <ul class="fl-links">
+  {#each came_from as s}
+    <li><a href={'/packages/' + s.name + '/'}>{s.name}</a><span>{s.publishers} publishers</span></li>
+  {/each}
+  </ul>
 </div>
 {/if}
 

@@ -157,3 +157,31 @@ def test_possibly_stable_needs_quiet_widely_used_and_no_known_problem():
     assert not stable(is_archived="true")
     assert not stable(open_advisories="2")
 
+
+def test_switches_carry_the_known_problems_of_the_new_package(tmp_path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    folder = tmp_path / "pypi" / "switches" / "snapshot=2026-12-26"
+    folder.mkdir(parents=True)
+    table = pa.table(
+        {
+            "package": ["old", "old", "gone"],
+            "switched_to": ["risky", "elsewhere", "risky"],
+            "publishers": [9, 6, 7],
+            "recent": [3, 6, 0],
+            "dropped_by": [40, 40, 20],
+        }
+    )
+    pq.write_table(table, folder / "part.parquet")
+    con = duckdb.connect()
+    con.execute(
+        "create table health_score as select * from (values ('old', 20.0, false, false, 0), "
+        "('risky', 60.0, false, false, 2)) "
+        "t(package, score, is_archived, is_inactive, open_advisories)"
+    )
+    ex.export_switches(con, tmp_path, tmp_path)
+    assert (tmp_path / "switches.csv").read_text().splitlines()[1:] == [
+        "old,risky,9,3,40,true,60.0,unfixed security advisory",
+        "old,elsewhere,6,6,40,false,,",
+    ]

@@ -13,6 +13,7 @@ Stars measure popularity. Faultline measures whether a package is being looked a
 - **Check your own project.** Paste a `requirements.txt` into [Check my project](https://faultline-umber.vercel.app/check/), or give [For teams](https://faultline-umber.vercel.app/teams/) a GitHub organisation or your dependency files for one report across all your repos, with a dependency map and a PDF. It runs in your browser and nothing you paste is uploaded.
 - **Keep watching.** A [GitHub Action](docs/action.md) checks your dependency files on every pull request and reports packages worth a look, optionally to Slack or Discord. It reports only, unless you ask it to fail.
 - **See what it depends on**, with the weakest dependencies first, and the path to the weakest link of all.
+- **See what others switched to.** For packages people are leaving, the page shows what they moved to, counted from the release history of every package on PyPI. For example, [`httpx`](https://faultline-umber.vercel.app/packages/httpx/). [How well it works](docs/evidence/switch-check.md).
 - **See who depends on it**, and how critical it is to the rest of the ecosystem.
 - **Find packages that could use support**, on the [needs support](https://faultline-umber.vercel.app/needs-support/) page, and see what is moving on the [trends](https://faultline-umber.vercel.app/trends/) page.
 - **Use the data.** Scores are published as CSV and Parquet under CC BY 4.0.

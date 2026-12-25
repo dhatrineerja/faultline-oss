@@ -1,6 +1,7 @@
 name: pypi-refresh
 
-# Weekly: reload every tracked package's PyPI release history and Inactive flag (about 35 seconds).
+# Weekly: reload every tracked package's PyPI release history and Inactive flag, download
+# counts, and what others switched to (about two minutes).
 # Release recency in the score comes from this snapshot, so without it the score would not see a
 # release made after the last snapshot. The data test "data_is_fresh" warns when the snapshot is
 # more than 14 days old. Uses the refresh secrets HF_TOKEN and HF_DATASET_REPO.
@@ -30,3 +31,8 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_DATASET_REPO: ${{ secrets.HF_DATASET_REPO }}
         run: python -m faultline.ingestion.downloads
+      - name: Reload what others switched to
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET_REPO: ${{ secrets.HF_DATASET_REPO }}
+        run: python -m faultline.ingestion.switches

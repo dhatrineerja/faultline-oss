@@ -85,7 +85,7 @@ export function reasons(r, where, matched, of) {
 export function cautions(r) {
 	const out = [];
 	if (String(r.is_archived) === 'true') out.push('archived on GitHub');
-	if (String(r.is_inactive) === 'true') out.push('marked inactive on PyPI');
+	if (String(r.is_inactive) === 'true') out.push('not active on PyPI');
 	if (r.status === 'dormant') out.push('no merge or release in 90 days');
 	if (r.days != null && Number(r.days) > 730) out.push('no release in 2 years');
 	if (Number(r.open_advisories) > 0) out.push('unfixed security advisory');

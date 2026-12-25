@@ -22,6 +22,14 @@ def test_parse_finds_last_release_and_flags_inactive():
     assert {r["version"] for r in releases} == {"1.0", "2.0", "3.0"}
 
 
+def test_a_project_pypi_lists_as_archived_is_inactive_and_an_unread_status_is_not():
+    doc = {"info": {"version": "1.0", "classifiers": []}, "releases": {}}
+    assert parse("demo", doc, "archived")[0]["inactive"] is True
+    assert parse("demo", doc, "quarantined")[0]["inactive"] is True
+    assert parse("demo", doc, "active")[0]["inactive"] is False
+    assert parse("demo", doc, "")[0]["inactive"] is False
+
+
 def test_licence_prefers_the_expression_then_classifiers_then_short_text():
     mit = "License :: OSI Approved :: MIT License"
     assert (

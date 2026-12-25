@@ -28,7 +28,7 @@
 	function problems(r) {
 		const out = [];
 		if (String(r.is_archived) === 'true') out.push('archived on GitHub');
-		if (String(r.is_inactive) === 'true') out.push('marked inactive on PyPI');
+		if (String(r.is_inactive) === 'true') out.push('not active on PyPI');
 		if (Number(r.open_advisories) > 0) out.push('unfixed security advisory');
 		if (r.licence_flags) out.push('GPL or AGPL in its dependency tree: ' + r.licence_flags);
 		if (String(r.possibly_stable) !== 'true') {
@@ -84,6 +84,7 @@
 								{#each r.why as w}<span class="fl-tag low">{w}</span>{/each}
 							</div>
 						{/if}
+						{#if r.why.length && r.moved_to}<p class="via">Others switched to <a href={'/packages/' + r.package + '/#switched'}>{r.moved_to}</a> ({r.moved} publishers)</p>{/if}
 						{#if r.path}<p class="via">Weakest link: {r.package} → {r.path}</p>{/if}
 					</li>
 				{/each}

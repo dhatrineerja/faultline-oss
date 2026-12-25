@@ -100,7 +100,7 @@ export function problemsOf(r) {
 	const out = [];
 	const add = (weight, text) => out.push({ weight, text });
 	if (yes(r.is_archived)) add(5, 'archived on GitHub');
-	if (yes(r.is_inactive)) add(5, 'marked inactive on PyPI');
+	if (yes(r.is_inactive)) add(5, 'not active on PyPI');
 	if (Number(r.open_advisories) > 0) add(5, 'unfixed security advisory on its newest release');
 	if (r.licence_flags) add(3, 'GPL or AGPL in its dependency tree');
 	if (!yes(r.possibly_stable)) {
@@ -175,9 +175,9 @@ export function toCsv(report) {
 		if (/^[=+\-@\t]/.test(s)) s = "'" + s; // keep spreadsheets from reading it as a formula
 		return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 	};
-	const lines = [['package', 'health_score', 'used_in_repos', 'repos', 'versions', 'findings', 'weakest_link']];
+	const lines = [['package', 'health_score', 'used_in_repos', 'repos', 'versions', 'findings', 'weakest_link', 'others_switched_to']];
 	for (const t of report.tracked)
-		lines.push([t.package, t.score, t.repos.length, t.repos.join('; '), t.versions.join('; '), t.problems.map((p) => p.text).join('; '), t.path]);
-	for (const name of report.untracked) lines.push([name, '', '', '', '', 'not tracked by Faultline', '']);
+		lines.push([t.package, t.score, t.repos.length, t.repos.join('; '), t.versions.join('; '), t.problems.map((p) => p.text).join('; '), t.path, t.problems.length ? t.moved_to : '']);
+	for (const name of report.untracked) lines.push([name, '', '', '', '', 'not tracked by Faultline', '', '']);
 	return lines.map((l) => l.map(cell).join(',')).join('\n');
 }
