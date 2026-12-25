@@ -34,7 +34,7 @@ Packages that can no longer be checked, for example because the repository was d
 
 ## When v1 would be replaced
 
-**Changed on 26 December 2026, before any list was locked.** The owner decided not to wait until 2028. A second version, written down in [score-v2.md](score-v2.md), replaces v1 if it passes a test on packages the backtest never used. It joins the lists as `v2` from the first one, next to v1, so this record still tests both on time that has not happened yet. If v1's warnings are right more often than v2's over the first four graded lists, by the interval rule below, v2 is withdrawn.
+**Changed on 26 December 2026, before any list was locked.** The owner decided not to wait until 2028. A second version, written down in [score-v2.md](score-v2.md), is shown next to v1 as a separate recency score, and takes over the warnings if it passes a test on packages the backtest never used. It joins the lists as `v2` from the first one, next to v1, so this record still tests both on time that has not happened yet. If v1's warnings are right more often than v2's over the first four graded lists, by the interval rule below, the warnings go back to v1.
 
 The original rule, which still applies to the other candidates:
 

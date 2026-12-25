@@ -2,6 +2,13 @@
 
 Written 26 December 2026, before any outcome was looked up for the packages used in the test below. The git history shows the order.
 
+**Changed on 26 December 2026, before any test result was read: both scores stay.** The owner decided to show two scores instead of replacing one with the other.
+
+- **Health score**: version 1, unchanged. How the project is run: people, replies, pull requests, releases, dependencies.
+- **Recency score**: version 2 below. How recently it was worked on, and nothing else.
+
+The formula and both tests are unchanged. What the tests now decide is which score is used for warnings. If v2 passes both conditions, the "low activity" warning is based on the recency score. If it does not, the warning stays on the health score, and the recency score is shown with its test result or not at all. "V2 replaces v1" below is to be read that way.
+
 ## Why a second version
 
 The [backtest](../evidence/backtest-results.md) showed two problems with version 1. It was right in 24.8% of its warnings, while "days since a person last committed" alone was right in 40.6%. And its dependency-risk part made it worse.
