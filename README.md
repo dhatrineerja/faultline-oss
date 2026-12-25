@@ -53,6 +53,8 @@ A low score means low recent activity, or that a package may need support. It is
 
 All tables, the stress tests and the limits are in [the full results](docs/evidence/backtest-results.md). The rules were fixed before the run, in [the backtest plan](docs/rules/backtest-plan.md).
 
+**Next test:** from 1 January 2027, every signal's ranking is saved in this repository at the start of each quarter and graded a year later, whatever it shows. The rules are in [the forecast record](docs/rules/forecast-record.md).
+
 ## Related work
 
 Faultline is built on some of these and overlaps with others. If one of them answers your question, use it.
@@ -65,12 +67,12 @@ Faultline is built on some of these and overlaps with others. If one of them ans
 | [OSV](https://osv.dev) | Which versions have known vulnerabilities? | Faultline uses OSV as one input. A package can have no known vulnerability and no one looking after it |
 | [CHAOSS](https://chaoss.community) | How should open source community health be measured? | CHAOSS defines metrics and builds tools to compute them. Several Faultline measures are versions of theirs |
 | [Libraries.io SourceRank](https://libraries.io) | How established and well packaged is this project? | SourceRank leans on popularity and packaging. Faultline does not score popularity |
-| [DepScope](https://depscope.dev/check-package-health) | A free 0 to 100 health score and API across 17 ecosystems | Much broader. Its weights are described differently on different pages, and we found no published check of how well the score works. Faultline covers fewer packages but publishes the formula, the data and a test |
-| [Aikido Package Health](https://www.aikido.dev/blog/introducing-aikido-package-health), [Snyk](https://security.snyk.io) | Commercial health scores inside security products, including PyPI | Closed scoring. We found no published accuracy figures for either |
+| [pkg-health-mcp](https://github.com/orcsnren/pkg-health-mcp) | How well maintained is this package? An assistant connector, a command-line tool and a GitHub Action | The closest free tool. Its formula is public too, and it covers npm. Faultline adds a published test of the score, the downloadable data and what others switched to |
+| [Aikido Package Health](https://www.aikido.dev/blog/introducing-aikido-package-health), [Snyk](https://security.snyk.io), [Socket](https://docs.socket.dev/docs/package-scores) | Package scores from security companies, including PyPI | They look at security much more closely than Faultline does. Socket documents its weights; we did not find weights for Aikido or Snyk, or accuracy figures for any of the three |
 | [Commit](https://getcommit.dev/blog/dependency-risk-scoring-tools/) | A free command-line tool that scores the packages in a lockfile | Reads publisher count, release history, age and downloads. Faultline adds maintainer activity and a published test |
 | Research: [Miller et al., ICSE 2025](https://cmustrudel.github.io/papers/icse2025abandonment.pdf) and [Abandabot](https://www.cs.cmu.edu/~ckaestne/pdf/icse26_abandabot.pdf) (npm), [Xu et al. 2025](https://arxiv.org/html/2507.21678v2), [MALTA](https://arxiv.org/html/2603.10265), [forecasting the Scorecard Maintained score for PyPI](https://arxiv.org/html/2601.18344v1) | How common is abandonment, and can it be predicted or measured? | These are studies, not tools you can look a package up in. Faultline's backtest is a small, pre-registered version of the same question on PyPI, reported with its misses. It is not the first test of the idea |
 
-*What is new here is narrow: an open formula that anyone can recompute, a test whose rules were fixed before the results and whose unflattering result is published, and a company report that never uploads your files. This table is from a search in December 2026, not a full survey, so please tell us what is missing.*
+*What is new here is narrow: a test whose rules were fixed before the results and whose unflattering result is published, what other projects switched to, counted across all of PyPI, and a company report that never uploads your files. Public formulas and GitHub Actions exist elsewhere. Checked in December 2026 by reading the pages linked above. It is not a full survey, so please tell us what is missing.*
 
 ## How it works
 
@@ -78,7 +80,7 @@ The full diagram, including the backtest path, is in [docs/architecture.md](docs
 
 ```text
 GitHub, PyPI, deps.dev, OSV
-        |   GitHub Actions: activity every 30 minutes, dependencies and advisories weekly
+        |   GitHub Actions: activity about every 30 minutes, dependencies and advisories weekly
         v
 Parquet files on Hugging Face          the source of truth (private: it contains usernames)
         |   dbt on DuckDB, with data tests that must pass
@@ -117,7 +119,7 @@ That is enough to run the tests. Running the pipeline itself needs a GitHub toke
 
 ## Roadmap
 
-- [x] Data pipeline, refreshed every 30 minutes, with alerts
+- [x] Data pipeline, refreshed about every 30 minutes, with alerts
 - [x] Health score and public dataset
 - [x] Dependency graph, dependency risk and criticality
 - [x] Website

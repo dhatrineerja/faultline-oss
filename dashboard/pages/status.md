@@ -20,6 +20,6 @@ select * from faultline.meta
 
 <div class="fl-call fl-reveal">
 
-The refresh starts every 30 minutes. Pipeline claims (gaps, lag, headroom) are checked daily and published in the project repository under `docs/evidence`.
+The refresh starts about every 30 minutes, and now and then one is skipped. Pipeline claims (gaps, lag, headroom) are checked daily and published in the project repository under `docs/evidence`.
 
 </div>

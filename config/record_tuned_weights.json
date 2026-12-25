@@ -1,0 +1,10 @@
+{
+  "maintainer_activity": 24.3,
+  "contributor_retention": 17.5,
+  "responsiveness": 21.4,
+  "pr_flow": 12.5,
+  "release_recency": 16.2,
+  "bus_factor": 2.5,
+  "dependency_risk": 2.8,
+  "open_vulnerabilities": 2.7
+}

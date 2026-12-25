@@ -100,11 +100,11 @@ def _post(client: httpx.Client, q: str) -> dict:
     return {}
 
 
-def _query_for(repo: str, first: int, quarters: list[int]) -> str:
+def _query_for(repo: str, first: int, quarters: list[int], edges: list[date]) -> str:
     owner, name = repo.split("/")
     parts = " ".join(
-        f'q{i}: history(first:{first}, since:"{QUARTERS[i]}T00:00:00Z", '
-        f'until:"{QUARTERS[i + 1]}T00:00:00Z"){{ pageInfo{{hasNextPage}} '
+        f'q{i}: history(first:{first}, since:"{edges[i]}T00:00:00Z", '
+        f'until:"{edges[i + 1]}T00:00:00Z"){{ pageInfo{{hasNextPage}} '
         "nodes{ author{ name user{login} } } }"
         for i in quarters
     )
@@ -115,10 +115,12 @@ def _query_for(repo: str, first: int, quarters: list[int]) -> str:
     )
 
 
-def fetch_activity(client: httpx.Client, repo: str, bots: set[str]) -> dict | None:
+def fetch_activity(
+    client: httpx.Client, repo: str, bots: set[str], edges: list[date] = QUARTERS
+) -> dict | None:
     """Archive date and the quarters with a commit by a person. None = could not ask."""
-    every = list(range(len(QUARTERS) - 1))
-    out = _post(client, _query_for(repo, 15, every))
+    every = list(range(len(edges) - 1))
+    out = _post(client, _query_for(repo, 15, every, edges))
     if not out:
         return None
     errors = out.get("errors") or []
@@ -138,7 +140,7 @@ def fetch_activity(client: httpx.Client, repo: str, bots: set[str]) -> dict | No
         elif history["pageInfo"]["hasNextPage"]:
             unsure.append(i)
     for i in unsure:  # the newest 15 were all bots: look at the newest 100
-        more = _post(client, _query_for(repo, 100, [i]))
+        more = _post(client, _query_for(repo, 100, [i], edges))
         t = (((more.get("data") or {}).get("repository") or {}).get("defaultBranchRef") or {}).get(
             "target"
         ) or {}
@@ -152,7 +154,7 @@ def fetch_activity(client: httpx.Client, repo: str, bots: set[str]) -> dict | No
         "repo": repo,
         "found": True,
         "archived": (node["archivedAt"] or "")[:10] or None,
-        "active": [str(QUARTERS[i]) for i in sorted(active)],
+        "active": [str(edges[i]) for i in sorted(active)],
     }
 
 

@@ -198,6 +198,17 @@ def export_switches(con: duckdb.DuckDBPyConnection, out: Path, lake: Path) -> No
     )
 
 
+def export_record(out: Path) -> None:
+    """The forecast record: one line per locked list."""
+    from faultline.record import site_rows
+
+    rows = site_rows()
+    with (out / "record.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, rows[0].keys(), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def _key(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name.lower())
 
@@ -268,6 +279,7 @@ def main() -> None:
 
     export_discovery(con, out, lake, embed, ROOT / "dashboard" / "static" / "search")
     export_switches(con, out, lake)
+    export_record(out)
     export_trends(con, out, lake)
     history_rows = update_history(con, lake, out, args.sync_history, args.upload_history)
     print(f"score history: {history_rows} rows")

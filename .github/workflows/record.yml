@@ -1,0 +1,82 @@
+name: record
+
+# The forecast record (docs/rules/forecast-record.md). At the start of each quarter: lock every
+# signal's ranking and commit it, then grade any list that is a year old. The 2nd and 3rd are
+# retries; a quarter that already has a list is left alone. A push that changes this code runs a
+# rehearsal, which writes nothing.
+on:
+  schedule:
+    - cron: "23 3 1-3 1,4,7,10 *"
+  push:
+    branches: [main]
+    paths: [".github/workflows/record.yml", "src/faultline/record.py"]
+  workflow_dispatch:
+
+concurrency:
+  group: record
+  cancel-in-progress: false
+
+permissions:
+  contents: write # commits the locked list
+  actions: write # starts CI on that commit
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[pipeline,transform,graph]"
+      - name: Load today's last commits and stars, then the lake
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET_REPO: ${{ secrets.HF_DATASET_REPO }}
+        run: |
+          python -m faultline.ingestion.repo_meta
+          python ops/sync_lake.py
+      - name: Compute the scores and run the data tests
+        working-directory: transform
+        run: |
+          dbt seed --profiles-dir .
+          dbt run --profiles-dir .
+          dbt test --profiles-dir .
+      - name: Rehearse
+        if: github.event_name == 'push'
+        run: python -m faultline.record rehearse
+      - name: Lock this quarter's list
+        if: github.event_name != 'push'
+        run: python -m faultline.record lock
+      - name: Commit the list
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/record
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -m "Forecast record: $(date -u +%F)"
+          git pull --rebase origin main
+          git push
+      - name: Grade lists that are a year old
+        if: github.event_name != 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_API_TOKEN }}
+        run: python -m faultline.record grade
+      - name: Commit the grades and check the commit
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/record
+          if ! git diff --cached --quiet; then
+            git commit -m "Forecast record: grades, $(date -u +%F)"
+            git pull --rebase origin main
+            git push
+          fi
+          gh workflow run ci.yml --ref main
