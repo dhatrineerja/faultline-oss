@@ -30,7 +30,7 @@ def test_weak_link_path_keeps_untracked_steps_and_marks_them(tmp_path):
     con = duckdb.connect()
     con.execute(
         "create table health_score as select * from (values ('App', 80.0), ('Old_Lib', 21.34)) "
-        "t(package, own_score)"
+        "t(package, score)"
     )
     con.execute(
         "create table int_weak_link as select * from (values "
@@ -38,7 +38,7 @@ def test_weak_link_path_keeps_untracked_steps_and_marks_them(tmp_path):
     )
     ex.export_weak_links(con, tmp_path)
     assert (tmp_path / "weak_links.csv").read_text().splitlines() == [
-        "package,step,name,tracked,own_score",
+        "package,step,name,tracked,score",
         "App,1,middle,false,",
         "App,2,Old_Lib,true,21.3",
     ]
@@ -136,7 +136,9 @@ def test_possibly_stable_needs_quiet_widely_used_and_no_known_problem():
         "pct_pr_flow",
         "pct_release_recency",
         "pct_bus_factor",
-        "own_score",
+        "score_v1",
+        "last_commit_days",
+        "pct_last_commit",
         "dependencies_total",
         "dependency_risk",
         "dependents_direct",

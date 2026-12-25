@@ -19,12 +19,16 @@ order by cast(as_of as date)
 ```
 
 ```sql parts
-select 'Maintainer activity' as measure, 'People who merged or released in 90 days' as what, maintainer_activity as value, pct_maintainer_activity as position from ${p}
-union all select 'Contributor retention', 'Share of earlier contributors still active', contributor_retention, pct_contributor_retention from ${p}
-union all select 'Responsiveness', 'Median hours to a first maintainer reply', responsiveness_hours, pct_responsiveness from ${p}
-union all select 'Pull request flow', 'Share merged or closed within 30 days', pr_flow, pct_pr_flow from ${p}
-union all select 'Release recency', 'Days since the last PyPI release', release_recency_days, pct_release_recency from ${p}
-union all select 'Maintainer concentration', 'Fewest people behind half of recent commits', bus_factor, pct_bus_factor from ${p}
+select 'Last commit' as measure, 'Days since a person last committed' as what, last_commit_days as value, pct_last_commit as position from ${p}
+union all select 'Last release', 'Days since the last release on PyPI', release_recency_days, pct_release_recency from ${p}
+```
+
+```sql facts
+select 'Maintainer activity' as measure, 'People who merged or released in 90 days' as what, maintainer_activity as value from ${p}
+union all select 'Contributor retention', 'Share of earlier contributors still active', contributor_retention from ${p}
+union all select 'Responsiveness', 'Median hours to a first maintainer reply', responsiveness_hours from ${p}
+union all select 'Pull request flow', 'Share merged or closed within 30 days', pr_flow from ${p}
+union all select 'Maintainer concentration', 'Fewest people behind half of recent commits', bus_factor from ${p}
 ```
 
 ```sql depends_on
@@ -36,7 +40,7 @@ order by s.score nulls last, name
 ```
 
 ```sql weak
-select w.step, w.name, cast(w.tracked as varchar) = 'true' as tracked, w.own_score,
+select w.step, w.name, cast(w.tracked as varchar) = 'true' as tracked, w.score,
     max(w.step) over () as steps
 from faultline.weak_links w
 where w.package = '${params.package}'
@@ -125,7 +129,7 @@ limit 12
     {#if String(r.possibly_stable) === 'true'}
     <p class="fl-note"><b>A low score may not be bad news here.</b> The score measures recent maintenance activity. This package is quiet, but {r.dependents_total} tracked packages rely on it, it is not archived and we know of no unfixed security advisory. It may simply be finished.</p>
     {/if}
-    <p class="fl-note">{r.n_components} of 6 activity and release measures available. Archived on GitHub: {r.is_archived}. Inactive, archived or quarantined on PyPI: {r.is_inactive}.</p>
+    <p class="fl-note">{r.confidence === 'low' ? 'Only one of the two parts of the score is known. ' : ''}Archived on GitHub: {r.is_archived}. Inactive, archived or quarantined on PyPI: {r.is_inactive}.</p>
     {/each}
   </div>
 </div>
@@ -144,7 +148,7 @@ limit 12
 
 ## Score over time
 
-<p class="fl-note">Dependency risk was added to the score on 17 December 2026, so scores from before and after that date are not directly comparable. <a href="/about/">What changed</a></p>
+<p class="fl-note">The formula changed to version 2, so the line starts again from there. <a href="/score/">What changed and why</a></p>
 
 {#if history.length > 1}
 <div class="fl-card fl-reveal">
@@ -159,19 +163,34 @@ limit 12
 
 ## What the score is made of
 
-<div class="fl-grid three fl-reveal">
+The score is the average of these two positions among the tracked packages. 100 is the most recent, 0 the longest ago. [Why only these two](/score/)
+
+<div class="fl-grid two fl-reveal">
 {#each parts as r}
   <div class="fl-card">
     <h3>{r.measure}</h3>
-    <p class="fl-note">{r.what}</p>
+    <p class="fl-note">{r.what}: {r.value == null ? 'not known' : Number(r.value).toFixed(0)}</p>
     <p style="font-family:var(--fl-head);font-size:28px;font-weight:600;color:var(--fl-walnut);margin-top:10px">{r.position == null ? 'No data' : Number(r.position).toFixed(0)}<span class="fl-note" style="font-weight:400"> {r.position == null ? '' : 'of 100'}</span></p>
     <div style="height:8px;border-radius:4px;background:var(--fl-line)"><div style={'height:8px;border-radius:4px;background:var(--fl-blue);width:' + (r.position == null ? 0 : Number(r.position)) + '%'}></div></div>
-    <p class="fl-note" style="margin-top:8px">Raw value: {r.value == null ? 'none' : Number(r.value).toFixed(2)}</p>
   </div>
 {/each}
 </div>
 
-<p class="fl-note">Maintainer concentration describes how a package is run, not any person. Small teams run good projects. The score counts it as a risk because a package leaning on one or two people is harder to hand over. <a href="/about/#known-biases">Known biases of the score</a></p>
+## Also worth knowing
+
+These describe how the project is run. They are not part of the score, because in our tests they did not help to tell which packages go quiet.
+
+<div class="fl-grid three fl-reveal">
+{#each facts as r}
+  <div class="fl-card">
+    <h3>{r.measure}</h3>
+    <p class="fl-note">{r.what}</p>
+    <p style="font-family:var(--fl-head);font-size:24px;font-weight:600;color:var(--fl-walnut);margin-top:10px">{r.value == null ? 'Too little data' : Number.isInteger(Number(r.value)) ? Number(r.value) : Number(r.value).toFixed(2)}</p>
+  </div>
+{/each}
+</div>
+
+<p class="fl-note">Maintainer concentration describes how a package is run, not any person. Small teams run good projects.</p>
 
 ## What it is connected to
 
@@ -223,7 +242,7 @@ limit 12
       {#if w.tracked}<a href={'/packages/' + w.name + '/'}>{w.name}</a>{:else}<span>{w.name}</span>{/if}
     {/each}
   </p>
-  <p class="fl-note">Of everything this package installs, {weak[weak.length - 1].name} adds the most dependency risk. Its own score, before its dependencies are counted, is {Number(weak[weak.length - 1].own_score).toFixed(1)}. {weak.length === 1 ? 'It is a direct dependency.' : 'It is ' + weak.length + ' steps away, and risk counts for less with each step.'}</p>
+  <p class="fl-note">Of everything this package installs, {weak[weak.length - 1].name} is the weakest. Its score is {Number(weak[weak.length - 1].score).toFixed(1)}. {weak.length === 1 ? 'It is a direct dependency.' : 'It is ' + weak.length + ' steps away, and a package counts for less with each step.'} This is not part of the score.</p>
 </div>
 {/if}
 
@@ -277,6 +296,6 @@ limit 12
 
 <div class="fl-call fl-reveal">
 
-A "dormant" status means no merge or release by a person in the last 90 days. A "low" confidence score rests on two or three measures, so treat it as a prompt to look, not a verdict. [How the score works](/about/)
+A "dormant" status means no merge or release by a person in the last 90 days. A "low" confidence score rests on one date instead of two, so treat it as a prompt to look, not a verdict. [How the score works](/about/)
 
 </div>

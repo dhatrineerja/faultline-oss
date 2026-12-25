@@ -25,14 +25,15 @@ PUBLIC_COLUMNS = """
     graph_terms_included, is_archived, is_inactive,
     maintainer_activity, round(contributor_retention, 3) as contributor_retention,
     round(responsiveness_hours, 1) as responsiveness_hours, round(pr_flow, 3) as pr_flow,
-    release_recency_days, bus_factor,
+    release_recency_days, bus_factor, last_commit_days,
+    round(pct_last_commit, 1) as pct_last_commit,
     round(pct_maintainer_activity, 1) as pct_maintainer_activity,
     round(pct_contributor_retention, 1) as pct_contributor_retention,
     round(pct_responsiveness, 1) as pct_responsiveness,
     round(pct_pr_flow, 1) as pct_pr_flow,
     round(pct_release_recency, 1) as pct_release_recency,
     round(pct_bus_factor, 1) as pct_bus_factor,
-    round(own_score, 1) as own_score, dependencies_total, dependency_risk,
+    round(score_v1, 1) as score_v1, dependencies_total, dependency_risk,
     dependents_total, dependents_direct, open_advisories,
     -- A label for the site, not part of the score: quiet, but widely used and with no known problem
     coalesce(
@@ -46,21 +47,24 @@ PUBLIC_COLUMNS = """
 """
 
 
-HISTORY_REL = "site/score_history.csv"
+# One history per formula, because scores of different versions cannot be compared. The history of
+# v1 stays in the lake.
+HISTORY = {"v1": "site/score_history.csv", "v2": "site/score_history_v2.csv"}
 
 
 def update_history(con, lake: Path, out: Path, sync: bool, upload: bool) -> int:
     """Keep one score per package per as_of day, and give the site the whole history.
 
-    The history file lives in the private lake (site/score_history.csv) so it survives between
-    CI runs. Today's rows replace any earlier rows for the same as_of day. Returns the row count.
+    The history file lives in the private lake (see HISTORY) so it survives between CI runs. Today's rows replace any earlier rows for the same as_of day. Returns the row count.
     """
-    path = lake / HISTORY_REL
+    version = con.execute("select max(formula_version) from health_score").fetchone()[0]
+    history_rel = HISTORY[version]
+    path = lake / history_rel
     path.parent.mkdir(parents=True, exist_ok=True)
     if sync:
         from faultline.lake.store import fetch
 
-        fetch(HISTORY_REL, lake)
+        fetch(history_rel, lake)
     new = "select package, cast(as_of as varchar) as as_of, round(score, 1) as score, status from health_score"
     if path.exists():
         sql = (
@@ -82,8 +86,34 @@ def update_history(con, lake: Path, out: Path, sync: bool, upload: bool) -> int:
     if upload:
         from faultline.lake.store import upload_batch
 
-        upload_batch([(path, HISTORY_REL)], "Score history: add the newest day")
+        upload_batch([(path, history_rel)], "Score history: add the newest day")
     return rows
+
+
+def export_score_evidence(out: Path) -> None:
+    """The figures behind version 2 of the score, for the page that explains it. They are read from
+    the committed results, so the page cannot say anything the repository does not."""
+    evidence = ROOT / "docs" / "evidence"
+    choice, a, b = (
+        json.loads((evidence / f"score-v2-{name}.json").read_text(encoding="utf-8"))
+        for name in ("choice", "test-a", "test-b")
+    )
+    rows = [("parts", name, m["right"], "", "") for name, m in choice["one_part_alone"].items()]
+    rows += [("sets", name, m["pr_auc"], "", "") for name, m in choice["best"].items()]
+    rows += [
+        ("sets", "All seven parts", choice["all_seven"]["pr_auc"], "", ""),
+        ("sets", "Last commit alone", choice["one_part_alone"]["last commit"]["pr_auc"], "", ""),
+        ("sets", "Version 1", choice["v1"]["pr_auc"], "", ""),
+    ]
+    for step, result in (("test_a", a), ("test_b", b)):
+        for part, found in ((step, result), (step + "_active", result["looked_active"])):
+            for name, m in found["signals"].items():
+                low, high = found["intervals"]["precision"][name]
+                rows.append((part, "Version 1" if name == "old" else name, m["precision"], low, high))
+    with (out / "score_evidence.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["step", "name", "value", "low", "high"])
+        writer.writerows(rows)
 
 
 def export_links(con: duckdb.DuckDBPyConnection, out: Path) -> None:
@@ -112,12 +142,12 @@ def export_weak_links(con: duckdb.DuckDBPyConnection, out: Path) -> None:
         f"""
         copy (
             with names as (
-                select package, round(own_score, 1) as own_score,
+                select package, round(score, 1) as score,
                     regexp_replace(lower(package), '[-_.]+', '-', 'g') as key
                 from health_score
             )
             select a.package, w.step, coalesce(b.package, w.dep) as name,
-                b.package is not null as tracked, b.own_score
+                b.package is not null as tracked, b.score
             from int_weak_link as w
             join names as a on a.key = w.package
             left join names as b on b.key = w.dep
@@ -280,6 +310,7 @@ def main() -> None:
     export_discovery(con, out, lake, embed, ROOT / "dashboard" / "static" / "search")
     export_switches(con, out, lake)
     export_record(out)
+    export_score_evidence(out)
     export_trends(con, out, lake)
     history_rows = update_history(con, lake, out, args.sync_history, args.upload_history)
     print(f"score history: {history_rows} rows")
