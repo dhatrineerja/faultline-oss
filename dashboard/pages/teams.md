@@ -33,7 +33,7 @@ moves as (
     where caution is null
     qualify row_number() over (partition by package order by cast(publishers as integer) desc, switched_to) = 1
 )
-select s.package, s.score, s.status, s.release_recency_days as days,
+select s.package, s.score, s.recency_score, s.status, s.release_recency_days as days,
     cast(s.is_archived as varchar) as is_archived, cast(s.is_inactive as varchar) as is_inactive,
     s.open_advisories, cast(s.possibly_stable as varchar) as possibly_stable,
     p.path, f.licence_flags, a.alt, a.alt_score, m.moved_to, m.moved,

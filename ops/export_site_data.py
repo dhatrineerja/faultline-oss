@@ -102,11 +102,12 @@ def export_score_evidence(out: Path) -> None:
         ("sets", "Last commit alone", choice["one_part_alone"]["last commit"]["pr_auc"], "", ""),
         ("sets", "Health score", choice["v1"]["pr_auc"], "", ""),
     ]
+    shown = {"old": "Health score", "Faultline v2": "Recency score"}
     for step, result in (("test_a", a), ("test_b", b)):
         for part, found in ((step, result), (step + "_active", result["looked_active"])):
             for name, m in found["signals"].items():
                 low, high = found["intervals"]["precision"][name]
-                rows.append((part, "Health score" if name == "old" else name, m["precision"], low, high))
+                rows.append((part, shown.get(name, name), m["precision"], low, high))
     with (out / "score_evidence.csv").open("w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(["step", "name", "value", "low", "high"])

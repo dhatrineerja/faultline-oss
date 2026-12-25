@@ -301,7 +301,7 @@
 				<ol class="findings">
 					{#each report.worth.slice(0, 15) as t}
 						<li>
-							<div class="top"><a href={link(t.package)}>{t.package}</a><span>in {t.repos.length} of {projects.length} repos · {t.score == null ? 'no score' : 'score ' + Number(t.score).toFixed(0)}</span></div>
+							<div class="top"><a href={link(t.package)}>{t.package}</a><span>in {t.repos.length} of {projects.length} repos · {t.score == null ? 'no score' : 'health ' + Number(t.score).toFixed(0)}{t.recency_score == null ? '' : ' · recency ' + Number(t.recency_score).toFixed(0)}</span></div>
 							<div class="tags">{#each t.problems as p}<span class="fl-tag low">{p.text}</span>{/each}</div>
 							<p class="fl-note">{t.repos.join(', ')}</p>
 							{#if t.moved_to}<p class="alt">Others switched to: <a href={link(t.package) + '#switched'}>{t.moved_to}</a> ({t.moved} publishers)</p>{/if}

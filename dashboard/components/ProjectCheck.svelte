@@ -104,7 +104,7 @@
 					<li>
 						<div class="top">
 							<a href={'/packages/' + r.package + '/'}>{r.package}</a>
-							<span>{r.score == null ? 'no score' : Number(r.score).toFixed(1)}</span>
+							<span>{r.score == null ? 'no score' : 'health ' + Number(r.score).toFixed(0)}{r.recency_score == null ? '' : ' · recency ' + Number(r.recency_score).toFixed(0)}</span>
 						</div>
 						{#if r.why.length}
 							<div class="tags" style="margin-top:8px">

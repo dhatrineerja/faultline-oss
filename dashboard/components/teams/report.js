@@ -198,6 +198,7 @@ export function components(report, advisories) {
 			archived_on_github: fact(t.is_archived),
 			not_active_on_pypi: fact(t.is_inactive),
 			health_score: t.score == null ? null : Number(t.score),
+			recency_score: t.recency_score == null ? null : Number(t.recency_score),
 			findings: t.problems.map((p) => p.text),
 			weakest_link: t.path ?? null,
 			others_switched_to: (t.problems.length && t.moved_to) || null
@@ -240,13 +241,14 @@ export function toCsv(report, { advisories = null, meta = null, madeAt = '' } = 
 	};
 	const said = (v) => (v == null ? '' : v ? 'yes' : 'no');
 	const lines = [
-		['package', 'health_score', 'used_in_repos', 'repos', 'versions', 'findings', 'weakest_link', 'others_switched_to', 'days_since_last_release', 'archived_on_github', 'not_active_on_pypi', 'advisories_for_these_versions', 'health_data_from', 'report_made_at', 'decision', 'reviewed_by']
+		['package', 'health_score', 'recency_score', 'used_in_repos', 'repos', 'versions', 'findings', 'weakest_link', 'others_switched_to', 'days_since_last_release', 'archived_on_github', 'not_active_on_pypi', 'advisories_for_these_versions', 'health_data_from', 'report_made_at', 'decision', 'reviewed_by']
 	];
 	for (const c of components(report, advisories)) {
 		const osv = c.versions.map((v) => `${v.version}: ${v.advisories == null ? 'not looked up' : v.advisories.join(' ') || 'none listed'}`);
 		lines.push([
 			c.package,
 			c.health_score,
+			c.recency_score,
 			c.used_in.length,
 			c.used_in.join('; '),
 			c.versions.map((v) => v.version).join('; '),
