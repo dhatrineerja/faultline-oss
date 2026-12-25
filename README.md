@@ -10,6 +10,7 @@ Stars measure popularity. Faultline measures whether a package is being looked a
 
 - **Check a package before you adopt it.** Every one of about 2,000 popular PyPI packages has a 0 to 100 health score, broken down into the measures behind it. For example, [`requests`](https://faultline-umber.vercel.app/packages/requests/).
 - **Find a package for a job.** [Search](https://faultline-umber.vercel.app/search/) describes what each result matches and what to be careful about, such as an archived project.
+- **Follow a package without an account.** Every package page has a feed that reports when it is archived, marked inactive, gets an unfixed advisory, or releases again after a long silence.
 - **Check your own project.** Paste a `requirements.txt` into [Check my project](https://faultline-umber.vercel.app/check/), or give [For teams](https://faultline-umber.vercel.app/teams/) a GitHub organisation, your dependency files or an SBOM (CycloneDX or SPDX JSON) for one report across all your repos, with a dependency map, a PDF and a dated record of what was and was not checked. It runs in your browser and nothing you paste is uploaded.
 - **Keep watching.** A [GitHub Action](docs/action.md) checks your dependency files on every pull request and reports packages worth a look, optionally to Slack or Discord. It reports only, unless you ask it to fail.
 - **See what it depends on**, with the weakest dependencies first, and the path to the weakest link of all.

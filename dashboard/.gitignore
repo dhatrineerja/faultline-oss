@@ -12,3 +12,5 @@ static/data
 .vercel
 .env*
 static/search
+static/feeds
+static/all-changes.xml

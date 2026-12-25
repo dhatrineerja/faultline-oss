@@ -83,6 +83,12 @@ select criticality_rank, ranked_packages from faultline.criticality
 where package = '${params.package}'
 ```
 
+```sql changes
+select strftime(cast(seen_on as date), '%d %b %Y') as day, text
+from faultline.changes where package = '${params.package}'
+order by cast(seen_on as date) desc, text
+```
+
 ```sql used_by
 select d.package as name, s.score
 from faultline.dependencies d
@@ -122,6 +128,18 @@ limit 12
     <p class="fl-note">{r.n_components} of 6 activity and release measures available. Archived on GitHub: {r.is_archived}. Inactive, archived or quarantined on PyPI: {r.is_inactive}.</p>
     {/each}
   </div>
+</div>
+
+<div class="fl-card fl-reveal" id="changes">
+  <div class="head">Follow this package</div>
+  <p class="fl-note">Get told when it is archived, marked inactive, gets an unfixed security advisory, or releases again after a long silence. Add <a href={'/feeds/' + params.package + '.xml'} data-sveltekit-reload>this feed</a> to any feed reader, or to Slack with its RSS app. No account needed.</p>
+  {#if changes.length > 0}
+  <ul class="fl-links">
+  {#each changes as c}
+    <li><span>It {c.text}</span><span>{c.day}</span></li>
+  {/each}
+  </ul>
+  {/if}
 </div>
 
 ## Score over time

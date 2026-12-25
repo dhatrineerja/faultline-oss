@@ -1,0 +1,36 @@
+// Can one user see or change another's data? Runs schema.sql in a local Postgres; no account needed.
+//   npm i --no-save @electric-sql/pglite && node accounts/schema.check.mjs
+import { PGlite } from '@electric-sql/pglite'; import { readFileSync } from 'node:fs';
+const db = new PGlite(); let bad = 0;
+const ok = (n, v) => { console.log(v ? 'ok  ' : 'FAIL', n); if (!v) bad++; };
+await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+create schema auth; grant usage on schema auth, public to anon, authenticated, service_role;
+create table auth.users (id uuid primary key, email text);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
+grant execute on function auth.uid() to anon, authenticated;`);
+await db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+const A = '00000000-0000-0000-0000-00000000000a', B = '00000000-0000-0000-0000-00000000000b';
+await db.query(`insert into auth.users values ($1,'a@x'),($2,'b@x')`, [A, B]);
+const as = async (role, uid, sql) => { await db.exec(`reset role; select set_config('request.uid','${uid ?? ''}',false); set role ${role}`); try { return (await db.query(sql)); } catch (e) { return { error: e.message, rows: [] }; } finally { await db.exec('reset role'); } };
+const count = async (t, w = 'true') => Number((await db.query(`select count(*) n from ${t} where ${w}`)).rows[0].n);
+ok('a profile is made at sign-up', (await count('public.profiles')) === 2);
+ok('A can watch', !(await as('authenticated', A, `insert into watches (user_id, package) values ('${A}','httpx')`)).error);
+ok('B can watch', !(await as('authenticated', B, `insert into watches (user_id, package) values ('${B}','numpy')`)).error);
+ok('A cannot add for B', !!(await as('authenticated', A, `insert into watches (user_id, package) values ('${B}','x')`)).error);
+ok('A sees only own watches', (await as('authenticated', A, 'select * from watches')).rows.map(r => r.package).join() === 'httpx');
+ok('A sees only own profile', (await as('authenticated', A, 'select user_id from profiles')).rows.length === 1);
+ok('A cannot read the unsubscribe token', !!(await as('authenticated', A, 'select unsubscribe_token from profiles')).error);
+await as('authenticated', A, `delete from watches where user_id='${B}'`); ok('A cannot remove B\'s watch', (await count('public.watches')) === 2);
+await as('authenticated', A, `update profiles set emails_on=false where user_id='${B}'`); ok('A cannot switch B off', (await count('public.profiles', 'emails_on')) === 2);
+ok('A cannot change last_sent_on', !!(await as('authenticated', A, `update profiles set last_sent_on=now()`)).error);
+ok('A can switch off own emails', !(await as('authenticated', A, `update profiles set emails_on=false`)).error && (await count('public.profiles', 'emails_on')) === 1);
+for (const t of ['profiles', 'watches']) ok('a visitor cannot read ' + t, !!(await as('anon', null, `select * from ${t}`)).error);
+ok('a visitor cannot delete an account', !!(await as('anon', null, 'select delete_my_account()')).error);
+const tok = (await db.query(`select unsubscribe_token t from profiles where user_id='${B}'`)).rows[0].t;
+await as('anon', null, `select unsubscribe(gen_random_uuid())`); ok('a wrong link does nothing', (await count('public.profiles', 'emails_on')) === 1);
+await as('anon', null, `select unsubscribe('${tok}')`); ok('the email link works without signing in', (await count('public.profiles', 'emails_on')) === 0);
+ok('odd package names are refused', !!(await as('authenticated', A, `insert into watches (user_id, package) values ('${A}','<script>')`)).error);
+const many = await as('authenticated', A, `insert into watches (user_id, package) select '${A}', 'p'||g from generate_series(1,500) g`); ok('no more than 500 watches', /500/.test(many.error ?? ''));
+ok('the daily job can read all', (await as('service_role', null, 'select * from watches')).rows.length === 2);
+await as('authenticated', A, 'select delete_my_account()'); ok('deleting removes A completely, and only A', (await count('auth.users')) === 1 && (await count('public.watches')) === 1 && (await count('public.profiles')) === 1);
+process.exit(bad ? 1 : 0);

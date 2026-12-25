@@ -101,3 +101,24 @@ Every pull request that people opened on these projects in a 90-day window endin
   </div>
 {/each}
 </div>
+
+## What changed lately
+
+```sql changed
+select strftime(cast(seen_on as date), '%d %b %Y') as day, package, text as change, '/packages/' || package || '/' as link
+from faultline.changes where package is not null and package <> ''
+order by cast(seen_on as date) desc, package
+limit 100
+```
+
+Packages that were archived, marked inactive, got an unfixed security advisory or had one fixed, or released again after a year or more. Recorded since 26 December 2026. Follow all of them with <a href="/all-changes.xml" data-sveltekit-reload>one feed</a>, or a single package from its own page.
+
+{#if changed.length > 0}
+<DataTable data={changed} rows=15 link=link>
+  <Column id=day title="Seen on" />
+  <Column id=package title="Package" />
+  <Column id=change title="Change" />
+</DataTable>
+{:else}
+<p class="fl-note">Nothing yet.</p>
+{/if}

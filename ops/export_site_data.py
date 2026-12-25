@@ -283,6 +283,11 @@ def main() -> None:
     export_trends(con, out, lake)
     history_rows = update_history(con, lake, out, args.sync_history, args.upload_history)
     print(f"score history: {history_rows} rows")
+    from faultline import changes
+
+    static = ROOT / "dashboard" / "static"
+    new = changes.update(con, lake, out, static, args.sync_history, args.upload_history)
+    print(f"changes: {new} new")
     reach = con.execute(
         f"select max(reached_at) from read_parquet('{(lake / 'refresh_reach').as_posix()}/**/*.parquet')"
     ).fetchone()[0]
