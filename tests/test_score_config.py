@@ -21,4 +21,5 @@ def test_dbt_weights_match_the_score_formula_file():
     assert project["vars"]["weights"] == formula["weights"]
     assert project["vars"]["window_days"] == formula["window_days"]
     assert project["vars"]["dependency_depth_discount"] == formula["dependency_depth_discount"]
-    assert project["vars"]["score_formula_version"] == formula["version"]
+    published = project["vars"]["score_formula_version"]
+    assert (CONFIG_DIR / f"score_{published}.toml").exists()

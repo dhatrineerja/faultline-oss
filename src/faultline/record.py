@@ -155,6 +155,7 @@ def load_today(db: Path, lake: Path, today: date) -> tuple[list[dict], date]:
         out.append(
             {
                 **r,
+                "score": r["score_v1"],  # what the v1 signals start from, whichever is published
                 "commit_days": (today - day).days if day else None,
                 "stars": stars,
                 "is_archived": bool(r["is_archived"] or archived),

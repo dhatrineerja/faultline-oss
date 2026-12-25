@@ -1,11 +1,12 @@
 {{ config(materialized='table') }}
--- The path behind each package's dependency risk: DepRisk is a max, so one dependency sets it.
+-- The path to the weakest dependency of each package: the lowest score, counting less per step.
+-- It is shown on the site and, since version 2, is not part of the score.
 -- This finds that dependency (nearest, then first by name, on a tie) and walks back from it to the
 -- package, one shortest step at a time. One row per step; step 1 is a direct dependency and the
 -- last step is the weakest link itself.
 with recursive own as (
     select {{ norm('package') }} as key, score as own_health
-    from {{ ref('int_own_score') }}
+    from {{ ref('int_own_score' if var('score_formula_version') == 'v1' else 'int_score_v2') }}
     where score is not null
 ),
 

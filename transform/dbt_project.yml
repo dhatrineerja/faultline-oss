@@ -10,9 +10,9 @@ macro-paths: ["macros"]
 target-path: target
 
 vars:
-  # Which formula the marts compute. Weights and thresholds below must match
-  # config/score_<version>.toml; tests/test_score_config.py checks that they do.
-  score_formula_version: "v1"
+  # Which formula is published as `score`: "v2" or "v1". Both are always computed. The weights and
+  # thresholds below are those of v1 and must match config/score_v1.toml (tests/test_score_config.py).
+  score_formula_version: "v2"
   # Local lake folder, relative to this transform/ folder. CI points it at a downloaded copy.
   lake_dir: "../data/lake"
   config_dir: "../config"

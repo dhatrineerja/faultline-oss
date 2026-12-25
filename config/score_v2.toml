@@ -1,0 +1,10 @@
+# Health score formula v2. How it was chosen and tested: docs/rules/score-v2.md.
+# Never edit a published version: copy to a new file and bump the version.
+#
+# The average of two ranks, 0 to 100, among the tracked packages. Nothing else is in the score.
+
+version = "v2"
+
+[weights]
+last_commit = 50   # days since the last commit by a person, ranked across repositories
+last_release = 50  # days since the last PyPI release that was not yanked, ranked across packages

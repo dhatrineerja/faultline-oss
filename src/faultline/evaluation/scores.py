@@ -107,6 +107,7 @@ def run_dbt(folder: Path, cutoff: date) -> Path:
         "lake_dir": (folder / "lake").as_posix(),
         "config_dir": (folder / "config").as_posix(),
         "as_of": str(as_of),
+        "score_formula_version": "v1",
         "backfill_days": (as_of - HISTORY_START).days,
     }
     env = {**os.environ, "DBT_DUCKDB_PATH": db.as_posix(), "DBT_LAKE_DIR": variables["lake_dir"]}
