@@ -76,4 +76,38 @@ If only one of the two is known, that one is used. If neither is, there is no sc
 
 A formula picked on some data will look good on that data. So we wrote down the test and what would count as a pass, published it, and only then looked up the answers for **packages that were in none of the earlier tests**. [The rules, with their date](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/rules/score-v2.md)
 
-RESULTS_GO_HERE
+The rules asked for two things. Both had to hold, by more than luck could explain, before the recency score could be used for warnings.
+
+### Does it beat a random list? Yes
+
+All the unseen packages that were still going: about 1,200 at each of four dates in 2025. The recency score was right 44.1% of the time, a random list 15.0%.
+
+<Bars data={test_a} chance={chance[0].a} highlight={['Recency score']} caption="Share of warnings that were right, unseen packages" />
+
+It did **not** beat the last commit alone, which was right 46.6% of the time. The difference is small enough to be luck either way.
+
+### Does it beat the health score? Not proven
+
+The health score needs a project's full history, so this part used a random sample of 900 repositories. The recency score was right 39.6% of the time and the health score 29.1%. But the sample is small: the true difference could be anywhere from 3 points worse to 29 points better. The rule asked for a range entirely above zero, so **this part did not pass**.
+
+<Bars data={test_b} chance={chance[0].b} highlight={['Recency score']} caption="Share of warnings that were right, random sample of the unseen packages" />
+
+### Packages that still looked active
+
+These are the hard cases: a commit or a release in the 90 days before the date. All three simple signals did better than a random list, and none was clearly better than the others.
+
+<Bars data={test_a_active} chance={chance[0].a_active} highlight={['Recency score']} caption="Share of warnings that were right, unseen packages that still looked active" />
+
+## What we did with the result
+
+- **Warnings still use the health score.** That is what the rule says when a part does not pass. We did not change the formula and try again.
+- **The recency score is shown as information**, next to the health score, with this result.
+- **A high score is not a promise.** Of the unseen packages that scored 60 or more on recency, 5.0% were abandoned within a year, against 15.0% of all of them.
+
+## What it cannot tell you
+
+- The unseen packages are less popular than the ones on this site, and from the same years. The [forecast record](/record/) tests both scores on time that has not happened yet.
+- "Abandoned" includes a year without a commit or release, which is close to what this score reads. A good result means that quiet packages tend to stay quiet. It does not explain why.
+- One small commit or release raises it, and a finished package scores low.
+
+Every figure on this page comes from files in the repository: [the write-up](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/score-v2.md), [the choice](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/score-v2-choice.json), [the first test](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/score-v2-test-a.json) and [the second](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/score-v2-test-b.json).

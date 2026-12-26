@@ -57,9 +57,10 @@ from (select package, max(cast(step as integer)) as depth from faultline.weak_li
 <section class="fl-chapter flip fl-reveal">
   <div>
     <div class="num">Chapter 2 · The signal</div>
-    <h2>One transparent score, built from activity.</h2>
+    <h2>Transparent scores, built from activity.</h2>
     <p>Seven measures turn public GitHub, PyPI and deps.dev data into a single 0 to 100 score: who is still merging, whether contributors stay, how fast people reply, how often releases ship, what it depends on.</p>
-    <p>The formula is written down, versioned and open. Anyone can recompute it.</p>
+    <p>A second score looks only at how recently a package was worked on. <a href="/score/">Why there are two</a></p>
+    <p>Both formulas are written down, versioned and open. Anyone can recompute them.</p>
   </div>
   <div class="fl-art">
     <div class="fl-steps">

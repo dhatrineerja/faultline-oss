@@ -52,7 +52,13 @@ Each measure is turned into a 0 to 100 position among the tracked packages, then
 | Dependency risk | 15% | The weakest tracked package it depends on, counting less with each step down the tree. No dependencies means no risk |
 | Open vulnerabilities | 5% | Counts only against a package: it applies when the newest release has an unfixed advisory in OSV, and is left out otherwise |
 
+## The recency score
+
+Next to the health score, each package has a **recency score**: the average of two positions among the tracked packages, one for the last commit by a person and one for the last release. It looks at time and nothing else. On packages it had never seen, it clearly beat a random list, but it was not proven better than the health score, so warnings still use the health score. [How it was chosen and tested](/score/)
+
 ## Changes to the score
+
+- **26 December 2026: recency score added** next to the health score. The health score did not change.
 
 - **17 December 2026: open vulnerabilities added** as a penalty. Only the few packages with an unfixed advisory on their newest release moved, by 1 to 4 points.
 - **17 December 2026: dependency risk added.** It was part of the formula from the start and was waiting for dependency data. Scores moved by about 11 points on average when it was switched on, without the projects themselves changing, so compare scores from before and after this date with care. The score without this measure is in the [data download](/data/) as `own_score`.

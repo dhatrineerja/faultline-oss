@@ -1,0 +1,206 @@
+{
+  "sampled": 900,
+  "dates": {
+    "2025-01-01": {
+      "packages": 446,
+      "abandoned": 63
+    },
+    "2025-04-01": {
+      "packages": 457,
+      "abandoned": 71
+    },
+    "2025-07-01": {
+      "packages": 452,
+      "abandoned": 76
+    },
+    "2025-10-01": {
+      "packages": 426,
+      "abandoned": 67
+    }
+  },
+  "repositories": 669,
+  "signals": {
+    "Faultline v2": {
+      "precision": 0.3958,
+      "recall": 0.1264,
+      "pr_auc": 0.3428
+    },
+    "old": {
+      "precision": 0.2913,
+      "recall": 0.0939,
+      "pr_auc": 0.2524
+    },
+    "Time since last commit": {
+      "precision": 0.416,
+      "recall": 0.1332,
+      "pr_auc": 0.3481
+    },
+    "Time since last release": {
+      "precision": 0.417,
+      "recall": 0.1336,
+      "pr_auc": 0.2899
+    },
+    "Random list": {
+      "precision": 0.1555,
+      "recall": 0.05,
+      "pr_auc": 0.1555
+    }
+  },
+  "each_date": {
+    "2025-01-01": {
+      "Faultline v2": 0.2727,
+      "old": 0.2273,
+      "Time since last commit": 0.3182,
+      "Time since last release": 0.3182,
+      "Random list": 0.1413
+    },
+    "2025-04-01": {
+      "Faultline v2": 0.3478,
+      "old": 0.4348,
+      "Time since last commit": 0.4348,
+      "Time since last release": 0.4348,
+      "Random list": 0.1554
+    },
+    "2025-07-01": {
+      "Faultline v2": 0.3913,
+      "old": 0.2174,
+      "Time since last commit": 0.4348,
+      "Time since last release": 0.3913,
+      "Random list": 0.1681
+    },
+    "2025-10-01": {
+      "Faultline v2": 0.5714,
+      "old": 0.2857,
+      "Time since last commit": 0.4762,
+      "Time since last release": 0.5238,
+      "Random list": 0.1573
+    }
+  },
+  "intervals": {
+    "precision": {
+      "Faultline v2": [
+        0.29444875776397517,
+        0.5543478260869565
+      ],
+      "old": [
+        0.1681724073028421,
+        0.42814793901750425
+      ],
+      "Time since last commit": [
+        0.3231225296442688,
+        0.5355731225296443
+      ],
+      "Time since last release": [
+        0.2695511010728402,
+        0.5752164502164502
+      ],
+      "Random list": [
+        0.13142453425636624,
+        0.1817058855368054
+      ]
+    },
+    "v2_minus": {
+      "Faultline v1": [
+        -0.03373800112930547,
+        0.28908102766798416
+      ],
+      "Time since last commit": [
+        -0.14565687935253152,
+        0.12874082439299833
+      ],
+      "Time since last release": [
+        -0.11323640127987955,
+        0.13012892904197249
+      ],
+      "Random list": [
+        0.13971371837615365,
+        0.39257088903790355
+      ]
+    }
+  },
+  "looked_active": {
+    "packages": 1237,
+    "abandoned": 103,
+    "signals": {
+      "Faultline v2": {
+        "precision": 0.2232,
+        "recall": 0.1351,
+        "pr_auc": 0.1837
+      },
+      "old": {
+        "precision": 0.1585,
+        "recall": 0.0951,
+        "pr_auc": 0.1231
+      },
+      "Time since last commit": {
+        "precision": 0.1763,
+        "recall": 0.1069,
+        "pr_auc": 0.1526
+      },
+      "Time since last release": {
+        "precision": 0.2388,
+        "recall": 0.1409,
+        "pr_auc": 0.1467
+      },
+      "Random list": {
+        "precision": 0.0829,
+        "recall": 0.0501,
+        "pr_auc": 0.0829
+      }
+    },
+    "intervals": {
+      "precision": {
+        "Faultline v2": [
+          0.11369047619047618,
+          0.3175595238095238
+        ],
+        "old": [
+          0.06458333333333333,
+          0.24300595238095235
+        ],
+        "Time since last commit": [
+          0.09414390756302521,
+          0.29181547619047615
+        ],
+        "Time since last release": [
+          0.12631302521008403,
+          0.340922619047619
+        ],
+        "Random list": [
+          0.06652779428876557,
+          0.0998278012163332
+        ]
+      },
+      "v2_minus": {
+        "Faultline v1": [
+          -0.054086538461538436,
+          0.18125
+        ],
+        "Time since last commit": [
+          -0.10188200280112047,
+          0.15059523809523806
+        ],
+        "Time since last release": [
+          -0.11249999999999999,
+          0.078125
+        ],
+        "Random list": [
+          0.035396016350790586,
+          0.231078062075499
+        ]
+      }
+    }
+  },
+  "scoring_60_or_more": {
+    "v2": {
+      "package_dates": 825,
+      "abandoned": 0.0606,
+      "all_abandoned": 0.1555
+    },
+    "v1": {
+      "package_dates": 227,
+      "abandoned": 0.0617,
+      "all_abandoned": 0.1555
+    }
+  }
+}

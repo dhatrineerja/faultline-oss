@@ -54,6 +54,20 @@ A low score means low recent activity, or that a package may need support. It is
 
 All tables, the stress tests and the limits are in [the full results](docs/evidence/backtest-results.md). The rules were fixed before the run, in [the backtest plan](docs/rules/backtest-plan.md).
 
+### A second score, and its test
+
+Because "time since last commit" won, each package now also has a **recency score**: the average of its last-commit rank and its last-release rank. It was chosen on the older dates, then tested once on packages that were in none of the earlier tests, with the rules published first:
+
+| Signal | Unseen packages (2,509 repositories) | Random sample (900 repositories) |
+| --- | --- | --- |
+| A random list | 15.0% | 15.6% |
+| Health score (v1) | not run | 29.1% |
+| Recency score (v2) | 44.1% | 39.6% |
+| Time since last release | 39.6% | 41.7% |
+| Time since last commit | 46.6% | 41.6% |
+
+It clearly beats chance. It is **not proven** better than the health score (95% range of the difference: 3 points worse to 29 better) and does not beat the last commit alone. By the rule set in advance, warnings stay on the health score and the recency score is shown as information. [Every step, with charts](https://faultline-umber.vercel.app/score/) and [the write-up](docs/evidence/score-v2.md).
+
 **Next test:** from 1 January 2027, every signal's ranking is saved in this repository at the start of each quarter and graded a year later, whatever it shows. The rules are in [the forecast record](docs/rules/forecast-record.md).
 
 ## Related work
@@ -124,8 +138,10 @@ That is enough to run the tests. Running the pipeline itself needs a GitHub toke
 - [x] Health score and public dataset
 - [x] Dependency graph, dependency risk and criticality
 - [x] Website
-- [ ] Backtest against past abandonments (in progress)
-- [ ] Search and recommendation: "find me a healthy package that does X"
+- [x] Backtest against past abandonments
+- [x] Search and recommendation: "find me a healthy package that does X"
+- [x] A second score, tested on unseen packages
+- [ ] First graded forecast list (January 2028)
 
 The full plan is in [PLAN.md](PLAN.md).
 

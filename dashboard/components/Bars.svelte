@@ -40,8 +40,8 @@
 <style>
 	figure { margin: 18px 0 26px; padding: 18px 20px; border: 1px solid var(--fl-line); border-radius: 14px; background: #fffcf0; }
 	figcaption { font-weight: 500; margin-bottom: 12px; }
-	ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-	li { display: grid; grid-template-columns: minmax(120px, 230px) 1fr 58px; gap: 12px; align-items: center; margin: 0; font-size: 14px; }
+	ul { list-style: none; margin: 0; padding: 0; max-width: none; display: grid; gap: 10px; }
+	li { display: grid; grid-template-columns: minmax(120px, 230px) 1fr 58px; gap: 12px; align-items: center; margin: 0; max-width: none; font-size: 14px; }
 	.track { position: relative; height: 16px; }
 	.bar { position: absolute; left: 0; top: 0; height: 16px; background: #bcd1de; border-radius: 0 4px 4px 0; }
 	.bar.on { background: #3f6e8c; }

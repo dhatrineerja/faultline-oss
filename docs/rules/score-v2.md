@@ -1,5 +1,7 @@
 # Score version 2: the choice, and the test it has to pass
 
+**Result, 26 December 2026: condition 2 passed, condition 1 did not.** Warnings stay on the health score. See [the results](../evidence/score-v2.md). Everything below is as it was before the result.
+
 Written 26 December 2026, before any outcome was looked up for the packages used in the test below. The git history shows the order.
 
 **Changed on 26 December 2026, before any test result was read: both scores stay.** The owner decided to show two scores instead of replacing one with the other.

@@ -4,7 +4,7 @@
   python -m faultline.evaluation.fresh_test a         v2 against chance and the simple signals
   python -m faultline.evaluation.fresh_test b         v2 against v1, on the 900 sampled repositories
 
-Test B needs the history from the fresh-history workflow. The results go to
+Test B needs the history from `python -m faultline.evaluation.history --fresh`. The results go to
 docs/evidence/score-v2-test-a.json and score-v2-test-b.json.
 """
 
