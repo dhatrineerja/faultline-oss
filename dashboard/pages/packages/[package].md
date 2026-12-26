@@ -3,6 +3,10 @@ title: Package
 hide_title: true
 ---
 
+<script>
+  import { ago } from '../../../components/site.js';
+</script>
+
 ```sql p
 select * from faultline.scores where package = '${params.package}'
 ```
@@ -104,6 +108,84 @@ limit 12
 {#if a.summary}<p class="fl-summary">{a.summary}</p>{/if}
 {/each}
 
+{#each p as r}
+<div class="fl-glance" id="glance">
+  <div class:warn={String(r.is_archived) === 'true' || String(r.is_inactive) === 'true' || Number(r.open_advisories) > 0}>
+    <h3>Is anything wrong?</h3>
+    {#if String(r.is_archived) === 'true' || String(r.is_inactive) === 'true' || Number(r.open_advisories) > 0}
+    {#if String(r.is_archived) === 'true'}<p><b>Archived on GitHub</b></p>{/if}
+    {#if String(r.is_inactive) === 'true'}<p><b>Not active on PyPI</b></p>{/if}
+    {#if Number(r.open_advisories) > 0}<p><b>Unfixed security advisory</b> on its newest release</p>{/if}
+    {:else}
+    <p><b>Nothing we know of.</b> {r.status === 'unmapped' ? 'We could not match it to a GitHub repository, so this rests on PyPI and advisories only.' : 'Not archived, and no unfixed advisory on its newest release.'}</p>
+    {/if}
+  </div>
+  <div class:warn={String(r.possibly_stable) !== 'true' && r.release_recency_days != null && Number(r.release_recency_days) > 730}>
+    <h3>Is it still worked on?</h3>
+    <p>Last commit by a person: <b>{ago(r.last_commit_days)}</b></p>
+    <p>Last release: <b>{ago(r.release_recency_days)}</b></p>
+    {#if String(r.possibly_stable) === 'true'}<p class="fl-note">Quiet, but widely relied on. It may simply be finished.</p>{/if}
+  </div>
+  <div>
+    <h3>Are others leaving it?</h3>
+    {#if switched.length > 0}
+    <p><b>{switched[0].publishers} publishers</b> moved to <a href="#switched">{switched[0].name}</a> in five years, {switched[0].recent} of them in the last year.</p>
+    {:else}
+    <p><b>No clear pattern.</b> Few projects dropped it, or they did not agree on one replacement.</p>
+    {/if}
+  </div>
+</div>
+
+<div class="fl-jump">
+  <KeepPackage name={params.package} />
+  {#if r.repo}<a href={'https://github.com/' + r.repo}>GitHub</a>{/if}
+  <a href={'https://pypi.org/project/' + params.package + '/'}>PyPI</a>
+  <a href="/maintainers/">Is this yours?</a>
+</div>
+{/each}
+
+{#if switched.length > 0 || came_from.length > 0 || similar.length > 0}
+<h2>Alternatives</h2>
+{/if}
+
+{#if switched.length > 0}
+<div class="fl-card fl-reveal fl-weak" id="switched">
+  <div class="head">What others switched to</div>
+  <p class="fl-note">In the last five years, {switched[0].dropped_by} publishers dropped {params.package} in a small, focused release. This is what they most often added in that same release:</p>
+  <ul class="fl-links">
+  {#each switched as s}
+    <li>{#if s.tracked}<a href={'/packages/' + s.name + '/'}>{s.name}</a>{:else}<a href={'https://pypi.org/project/' + s.name + '/'}>{s.name}</a>{/if}<span>{#if s.caution}<span class="fl-tag low">{s.caution}</span> {/if}{s.publishers} publishers, {s.recent} in the last year{s.back >= 0.2 * s.publishers ? `, ${s.back} went the other way` : ''}{s.score == null ? '' : ' · score ' + Number(s.score).toFixed(1)}</span></li>
+  {/each}
+  </ul>
+  <p class="fl-note">Counted from the release history of every package on PyPI. It shows what people did, not that the new package is a drop-in replacement or that there is anything wrong with this one. <a href="/about/#what-others-switched-to">How this is counted</a> · <a href="/switches/">All switches</a></p>
+</div>
+{/if}
+
+{#if came_from.length > 0}
+<div class="fl-card fl-reveal fl-weak">
+  <div class="head">People switched here from</div>
+  <ul class="fl-links">
+  {#each came_from as s}
+    <li>{#if s.known}<a href={'/packages/' + s.name + '/'}>{s.name}</a>{:else}<a href={'https://pypi.org/project/' + s.name + '/'}>{s.name}</a>{/if}<span>{s.publishers} publishers</span></li>
+  {/each}
+  </ul>
+</div>
+{/if}
+
+{#if similar.length > 0}
+<div class="fl-card fl-reveal fl-weak">
+  <div class="head">Similar packages</div>
+  <p class="fl-note">Found by comparing what packages say they do on PyPI. They may not be drop-in replacements.</p>
+  <ul class="fl-links">
+  {#each similar as s}
+    <li><a href={'/packages/' + s.name + '/'}>{s.name}</a><span>{#if s.healthier}<span class="fl-tag">scores higher</span> {/if}{s.score == null ? 'no score' : Number(s.score).toFixed(1)}</span></li>
+  {/each}
+  </ul>
+</div>
+{/if}
+
+## The two scores
+
 <p class="fl-note">Repository: <Value data={p} column=repo />. Formula <Value data={meta} column=formula_version />. Scores as of <Value data={p} column=as_of />.</p>
 
 <div class="fl-grid two fl-reveal">
@@ -136,55 +218,12 @@ limit 12
   <div class="head">Recency score</div>
   <div class="fl-recency">
     <div class="n">{Number(r.recency_score).toFixed(1)}</div>
-    <p>Only asks how recently the package was worked on. Last commit by a person: <b>{r.last_commit_days == null ? 'not known' : r.last_commit_days + ' days ago'}</b>. Last release: <b>{r.release_recency_days == null ? 'not known' : r.release_recency_days + ' days ago'}</b>.</p>
+    <p>Only asks how recently the package was worked on: the last commit by a person and the last release, each ranked among the tracked packages.</p>
   </div>
   <p class="fl-note">The health score above looks at how the project is run. This one looks at time alone, so a finished package scores low. <a href="/score/">Why there are two scores</a></p>
 </div>
 {/if}
 {/each}
-
-<div class="fl-card fl-reveal" id="changes">
-  <div class="head">Follow this package</div>
-  <p class="fl-note">Get told when it is archived, marked inactive, gets an unfixed security advisory, or releases again after a long silence. Add <a href={'/feeds/' + params.package + '.xml'} data-sveltekit-reload>this feed</a> to any feed reader, or to Slack with its RSS app. No account needed.</p>
-  {#if changes.length > 0}
-  <ul class="fl-links">
-  {#each changes as c}
-    <li><span>It {c.text}</span><span>{c.day}</span></li>
-  {/each}
-  </ul>
-  {/if}
-</div>
-
-## Health score over time
-
-<p class="fl-note">Dependency risk was added to the score on 17 December 2026, so scores from before and after that date are not directly comparable. <a href="/about/">What changed</a></p>
-
-{#if history.length > 1}
-<div class="fl-card fl-reveal">
-<LineChart data={history} x=day sort=false y=score yMin=0 yMax=100 yAxisTitle="Score" markers=true />
-</div>
-{:else}
-<div class="fl-card fl-reveal fl-trend">
-  <svg viewBox="0 0 140 56" aria-hidden="true"><path d="M4 44 L36 38 L68 41 L100 26 L136 18" fill="none" stroke="#BCD1DE" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/><circle cx="136" cy="18" r="6" fill="#3F6E8C"/></svg>
-  <div><h3>History starts here</h3><p class="fl-note">Scores are saved at each build from now on, so a trend line appears once there are two or more dates.</p></div>
-</div>
-{/if}
-
-## What the health score is made of
-
-<div class="fl-grid three fl-reveal">
-{#each parts as r}
-  <div class="fl-card">
-    <h3>{r.measure}</h3>
-    <p class="fl-note">{r.what}</p>
-    <p style="font-family:var(--fl-head);font-size:28px;font-weight:600;color:var(--fl-walnut);margin-top:10px">{r.position == null ? 'No data' : Number(r.position).toFixed(0)}<span class="fl-note" style="font-weight:400"> {r.position == null ? '' : 'of 100'}</span></p>
-    <div style="height:8px;border-radius:4px;background:var(--fl-line)"><div style={'height:8px;border-radius:4px;background:var(--fl-blue);width:' + (r.position == null ? 0 : Number(r.position)) + '%'}></div></div>
-    <p class="fl-note" style="margin-top:8px">Raw value: {r.value == null ? 'none' : Number(r.value).toFixed(2)}</p>
-  </div>
-{/each}
-</div>
-
-<p class="fl-note">Maintainer concentration describes how a package is run, not any person. Small teams run good projects. The score counts it as a risk because a package leaning on one or two people is harder to hand over. <a href="/about/#known-biases">Known biases of the score</a></p>
 
 ## What it is connected to
 
@@ -240,42 +279,6 @@ limit 12
 </div>
 {/if}
 
-{#if switched.length > 0}
-<div class="fl-card fl-reveal fl-weak" id="switched">
-  <div class="head">What others switched to</div>
-  <p class="fl-note">In the last five years, {switched[0].dropped_by} publishers dropped {params.package} in a small, focused release. This is what they most often added in that same release:</p>
-  <ul class="fl-links">
-  {#each switched as s}
-    <li>{#if s.tracked}<a href={'/packages/' + s.name + '/'}>{s.name}</a>{:else}<a href={'https://pypi.org/project/' + s.name + '/'}>{s.name}</a>{/if}<span>{#if s.caution}<span class="fl-tag low">{s.caution}</span> {/if}{s.publishers} publishers, {s.recent} in the last year{s.back >= 0.2 * s.publishers ? `, ${s.back} went the other way` : ''}{s.score == null ? '' : ' · score ' + Number(s.score).toFixed(1)}</span></li>
-  {/each}
-  </ul>
-  <p class="fl-note">Counted from the release history of every package on PyPI. It shows what people did, not that the new package is a drop-in replacement or that there is anything wrong with this one. <a href="/about/#what-others-switched-to">How this is counted</a> · <a href="/switches/">All switches</a></p>
-</div>
-{/if}
-
-{#if came_from.length > 0}
-<div class="fl-card fl-reveal fl-weak">
-  <div class="head">People switched here from</div>
-  <ul class="fl-links">
-  {#each came_from as s}
-    <li>{#if s.known}<a href={'/packages/' + s.name + '/'}>{s.name}</a>{:else}<a href={'https://pypi.org/project/' + s.name + '/'}>{s.name}</a>{/if}<span>{s.publishers} publishers</span></li>
-  {/each}
-  </ul>
-</div>
-{/if}
-
-{#if similar.length > 0}
-<div class="fl-card fl-reveal fl-weak">
-  <div class="head">Similar packages</div>
-  <p class="fl-note">Found by comparing what packages say they do on PyPI. They may not be drop-in replacements.</p>
-  <ul class="fl-links">
-  {#each similar as s}
-    <li><a href={'/packages/' + s.name + '/'}>{s.name}</a><span>{#if s.healthier}<span class="fl-tag">scores higher</span> {/if}{s.score == null ? 'no score' : Number(s.score).toFixed(1)}</span></li>
-  {/each}
-  </ul>
-</div>
-{/if}
-
 {#if licence_flags.length > 0}
 <div class="fl-card fl-reveal fl-weak">
   <div class="head">Licences worth checking</div>
@@ -287,6 +290,52 @@ limit 12
   </ul>
 </div>
 {/if}
+
+<div class="fl-card fl-reveal" id="changes">
+  <div class="head">Follow this package</div>
+  <p class="fl-note">Get told when it is archived, marked inactive, gets an unfixed security advisory, or releases again after a long silence. Add <a href={'/feeds/' + params.package + '.xml'} data-sveltekit-reload>this feed</a> to any feed reader, or to Slack with its RSS app. No account needed.</p>
+  {#if changes.length > 0}
+  <ul class="fl-links">
+  {#each changes as c}
+    <li><span>It {c.text}</span><span>{c.day}</span></li>
+  {/each}
+  </ul>
+  {/if}
+</div>
+
+## Health score over time
+
+<p class="fl-note">Dependency risk was added to the score on 17 December 2026, so scores from before and after that date are not directly comparable. <a href="/about/">What changed</a></p>
+
+{#if history.length > 1}
+<div class="fl-card fl-reveal">
+<LineChart data={history} x=day sort=false y=score yMin=0 yMax=100 yAxisTitle="Score" markers=true />
+</div>
+{:else}
+<div class="fl-card fl-reveal fl-trend">
+  <svg viewBox="0 0 140 56" aria-hidden="true"><path d="M4 44 L36 38 L68 41 L100 26 L136 18" fill="none" stroke="#BCD1DE" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/><circle cx="136" cy="18" r="6" fill="#3F6E8C"/></svg>
+  <div><h3>History starts here</h3><p class="fl-note">Scores are saved at each build from now on, so a trend line appears once there are two or more dates.</p></div>
+</div>
+{/if}
+
+<details class="fold">
+<summary>What the health score is made of</summary>
+
+<div class="fl-grid three fl-reveal">
+{#each parts as r}
+  <div class="fl-card">
+    <h3>{r.measure}</h3>
+    <p class="fl-note">{r.what}</p>
+    <p style="font-family:var(--fl-head);font-size:28px;font-weight:600;color:var(--fl-walnut);margin-top:10px">{r.position == null ? 'No data' : Number(r.position).toFixed(0)}<span class="fl-note" style="font-weight:400"> {r.position == null ? '' : 'of 100'}</span></p>
+    <div style="height:8px;border-radius:4px;background:var(--fl-line)"><div style={'height:8px;border-radius:4px;background:var(--fl-blue);width:' + (r.position == null ? 0 : Number(r.position)) + '%'}></div></div>
+    <p class="fl-note" style="margin-top:8px">Raw value: {r.value == null ? 'none' : Number(r.value).toFixed(2)}</p>
+  </div>
+{/each}
+</div>
+
+<p class="fl-note">Maintainer concentration describes how a package is run, not any person. Small teams run good projects. The score counts it as a risk because a package leaning on one or two people is harder to hand over. <a href="/about/#known-biases">Known biases of the score</a></p>
+
+</details>
 
 <div class="fl-call fl-reveal">
 

@@ -11,24 +11,14 @@
 	import { EvidenceDefaultLayout } from '@evidence-dev/core-components';
 	export let data;
 
-	const nav = [
-		{ href: '/', label: 'Home' },
-		{ href: '/check/', label: 'Check my project' },
-		{ href: '/switches/', label: 'Switches' },
-		{ href: '/search/', label: 'Search' },
-		{ href: '/teams/', label: 'For teams' },
-		{ href: '/packages/', label: 'Packages' },
-		{ href: '/overview/', label: 'Overview' },
-		{ href: '/trends/', label: 'Trends' },
-		{ href: '/needs-support/', label: 'Needs support' },
-		{ href: '/about/', label: 'How it works' },
-		{ href: '/data/', label: 'Data' },
-		{ href: '/status/', label: 'Status' }
-	];
+	import LookUp from '../components/LookUp.svelte';
+	import { menu, how, mine, foot, repo, sectionOf, tabsOf, nextSteps } from '../components/site.js';
 
 	$: path = $page.url.pathname;
-	$: path = $page.url.pathname;
-	const isActive = (href, p) => (href === '/' ? p === '/' : p.startsWith(href));
+	$: section = sectionOf(path);
+	$: tabs = tabsOf(path);
+	$: steps = nextSteps(path);
+	const here = (href, p) => (p.endsWith('/') ? p : p + '/') === href;
 </script>
 
 <EvidenceDefaultLayout
@@ -44,16 +34,37 @@
 	<div slot="content" class="fl-shell">
 		<header class="fl-top">
 			<a class="fl-logo" href="/">Faultline</a>
+			<div class="fl-tools">
+				<LookUp />
+				<a href={how.href} class:active={section === how}>{how.label}</a>
+				<a href={mine.href} class="mine" class:active={here(mine.href, path)}>{mine.label}</a>
+			</div>
 			<nav aria-label="Main">
-				{#each nav as item}
-					<a href={item.href} class:active={isActive(item.href, path)}>{item.label}</a>
+				{#each menu as item}
+					<a href={item.href} class:active={section === item} aria-current={here(item.href, path) ? 'page' : undefined}><span class="long">{item.label}</span><span class="short">{item.short}</span></a>
 				{/each}
 			</nav>
 		</header>
+		{#if tabs.length}
+			<nav class="fl-tabs" aria-label={section.label}>
+				{#each tabs as t}<a href={t.href} class:active={here(t.href, path)} aria-current={here(t.href, path) ? 'page' : undefined}>{t.label}</a>{/each}
+			</nav>
+		{/if}
 
-		<main class="fl-main"><slot /></main>
+		<main class="fl-main">
+			<slot />
+			{#if steps.length}
+				<aside class="fl-next" aria-label="Next steps">
+					{#each steps as s}<a href={s.href}><b>{s.label}</b><span>{s.why}</span></a>{/each}
+				</aside>
+			{/if}
+		</main>
 
 		<footer class="fl-foot">
+			<nav aria-label="More">
+				{#each foot as f}<a href={f.href}>{f.label}</a>{/each}
+				<a href={repo}>Source code</a>
+			</nav>
 			<p>Package scores by Faultline (Dhatri Neerja), CC BY 4.0.</p>
 			<p>
 				Contains data derived from GitHub, PyPI, deps.dev (CC BY 4.0) and OSV (CC BY 4.0 for the

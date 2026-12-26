@@ -39,7 +39,7 @@ The whole tracked set at a glance. Packages with **low recent activity** or that
 
 ## Lowest scores right now
 
-<div class="fl-grid fl-reveal" style="grid-template-columns:repeat(5,1fr)">
+<div class="fl-grid five fl-reveal">
 {#each watch as r}
   <div class="fl-card">
     <h3><a href={'/packages/' + r.package + '/'}>{r.package}</a></h3>

@@ -1,5 +1,7 @@
 # Faultline front end: fonts, colours, cards and pages
 
+*The menu and pages were reorganised on 26 December 2026 around who visits and why: see [usability-plan.md](usability-plan.md). The colours and fonts below still apply.*
+
 Status: plan only (15 December 2026). Nothing in `dashboard/` has been restyled yet. Palette source: the owner's inspiration image (Vanilla Cream, Buttercream, Powder Blue, Walnut Brown).
 
 ## 1. Look and feel in one line

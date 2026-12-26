@@ -21,6 +21,16 @@ export function remember(storage, names) {
 	}
 }
 
+/** The remembered list, as names. */
+export const listed = (storage) => recall(storage).split('\n').filter(Boolean);
+
+export function add(storage, name) {
+	const names = listed(storage);
+	return names.includes(name) || remember(storage, [...names, name]);
+}
+
+export const drop = (storage, name) => remember(storage, listed(storage).filter((n) => n !== name));
+
 const xml = (s) => String(s).replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** One file that adds the feed of every package to a feed reader. */

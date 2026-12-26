@@ -4,11 +4,15 @@
 	export let data = [];
 	export let changes = [];
 	export let moves = [];
+	export let kept = false; // the My packages page: the kept list, with what changed first
 	let text = '';
 	let saved = '';
 	let blocked = false;
+	let ready = false;
 	onMount(() => {
 		saved = recall(window.localStorage);
+		ready = true;
+		if (kept) return void (text = saved = recall(window.localStorage));
 		const from = (part) => new URLSearchParams(part.slice(1)).get('packages');
 		const listed = from(window.location.hash) ?? from(window.location.search);
 		text = listed ? listed.split(',').join('\n') : saved;
@@ -63,7 +67,8 @@
 
 	$: mine = new Set(found.map((r) => r.package));
 	$: news = Array.from(changes).filter((c) => mine.has(c.package));
-	$: names = found.map((r) => r.package);
+	// the kept list holds everything that was asked about, tracked or not; feeds exist only for tracked ones
+	$: names = asked.map(([k, name]) => known.get(k)?.package ?? name);
 	$: isSaved = saved !== '' && saved === names.join('\n');
 
 	function save(list) {
@@ -72,7 +77,7 @@
 	}
 
 	function feeds() {
-		const url = URL.createObjectURL(new Blob([opml(names, window.location.origin)], { type: 'text/x-opml' }));
+		const url = URL.createObjectURL(new Blob([opml(found.map((r) => r.package), window.location.origin)], { type: 'text/x-opml' }));
 		Object.assign(document.createElement('a'), { href: url, download: 'faultline-feeds.opml' }).click();
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
 	}
@@ -85,18 +90,43 @@
 </script>
 
 <div class="fl-check">
-	<textarea bind:value={text} placeholder={'Paste your requirements.txt here\n\nrequests>=2.31\nflask\npandas'} aria-label="Your requirements"></textarea>
-	<div class="actions">
-		<label class="file">Choose a file<input type="file" accept=".txt,.toml,.in" on:change={load} /></label>
-		<button type="button" on:click={example}>Try an example</button>
-		{#if text}<button type="button" on:click={() => (text = '')}>Clear</button>{/if}
-	</div>
-	<p class="fl-note">This runs in your browser. What you paste is not sent anywhere.</p>
+	{#if kept && ready && !saved}
+		<div class="fl-card">
+			<h3>Nothing here yet</h3>
+			<p>Keep a list of the packages you rely on, and this page shows what changed each time you come back. Two ways to fill it:</p>
+			<ul>
+				<li><a href="/check/">Check my project</a>, then press "Remember my list"</li>
+				<li>Open any package and press "Add to my packages"</li>
+			</ul>
+			<p class="fl-note">The list is kept in this browser and nowhere else.</p>
+		</div>
+	{:else if kept && ready}
+		<details>
+			<summary>Edit my list</summary>
+			<textarea bind:value={text} placeholder={'Paste your requirements.txt here\n\nrequests>=2.31\nflask\npandas'} aria-label="Your requirements"></textarea>
+			<div class="actions">
+				<label class="file">Choose a file<input type="file" accept=".txt,.toml,.in" on:change={load} /></label>
+				<button type="button" on:click={example}>Try an example</button>
+				{#if text}<button type="button" on:click={() => (text = '')}>Clear</button>{/if}
+			</div>
+			<p class="fl-note">This runs in your browser. What you paste is not sent anywhere.</p>
+			{#if !isSaved}<div class="actions" style="margin-top:12px"><button type="button" on:click={() => save(names)}>Save changes</button></div>{/if}
+		</details>
+	{:else if !kept}
+		<textarea bind:value={text} placeholder={'Paste your requirements.txt here\n\nrequests>=2.31\nflask\npandas'} aria-label="Your requirements"></textarea>
+		<div class="actions">
+			<label class="file">Choose a file<input type="file" accept=".txt,.toml,.in" on:change={load} /></label>
+			<button type="button" on:click={example}>Try an example</button>
+			{#if text}<button type="button" on:click={() => (text = '')}>Clear</button>{/if}
+		</div>
+		<p class="fl-note">This runs in your browser. What you paste is not sent anywhere.</p>
+	{/if}
 
 	{#if text.trim() && !asked.length}
 		<p>No package names found in that. A requirements.txt has one package per line.</p>
 	{:else if asked.length}
 		<p><b>{asked.length} {asked.length === 1 ? 'package' : 'packages'}</b>, {found.length} of them tracked here.</p>
+		{#if kept && !news.length}<p><b>Nothing new.</b> No package on your list was archived, marked inactive, got an unfixed advisory or came back after a long silence in the last 90 days. Recording began on 26 December 2026.</p>{/if}
 		{#if news.length}
 			<h3>Changed lately ({news.length})</h3>
 			<ul class="fl-links">
@@ -123,14 +153,14 @@
 				{/each}
 			</ul>
 		{/each}
-		{#if found.length}
+		{#if found.length || elsewhere.length}
 			<h3 id="watch">Keep watching these</h3>
 			<p>No account needed. Pick whichever suits you:</p>
 			<ul class="watch">
 				<li>
 					<b>On this device.</b> Your list is kept in this browser and nowhere else. Come back to see what changed.
 					<div class="actions">
-						{#if isSaved}<button type="button" on:click={() => save([])}>Forget my list</button><span class="fl-note">Saved</span>
+						{#if isSaved}<button type="button" on:click={() => { save([]); if (kept) text = ''; }}>Forget my list</button>{#if !kept}<a href="/my/">Open My packages</a>{/if}
 						{:else}<button type="button" on:click={() => save(names)}>Remember my list</button>{/if}
 						{#if blocked}<span class="fl-note">Your browser does not allow this page to store anything.</span>{/if}
 					</div>

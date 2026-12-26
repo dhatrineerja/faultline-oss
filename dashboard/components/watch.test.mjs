@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recall, remember, opml } from './watch.js';
+import { recall, remember, listed, add, drop, opml } from './watch.js';
 
 const fake = () => {
 	const m = new Map();
@@ -14,6 +14,17 @@ test('a list is remembered, and an empty one is forgotten', () => {
 	assert.equal(recall(s), 'httpx\nsix');
 	remember(s, []);
 	assert.equal(recall(s), '');
+});
+
+test('one package can be added and dropped without touching the rest', () => {
+	const s = fake();
+	assert.deepEqual(listed(s), []);
+	add(s, 'httpx');
+	add(s, 'six');
+	add(s, 'six');
+	assert.deepEqual(listed(s), ['httpx', 'six']);
+	drop(s, 'httpx');
+	assert.deepEqual(listed(s), ['six']);
 });
 
 test('blocked storage does not break the page', () => {

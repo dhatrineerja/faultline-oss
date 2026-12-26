@@ -3,7 +3,7 @@ title: Search
 hide_title: true
 ---
 
-# Find a package
+# Find a package by what it does
 
 Describe what you need. Each result says why it is there, and what to be careful about.
 

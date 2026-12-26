@@ -4,6 +4,8 @@
 
 Nothing here is live. The full plan does one thing: sign in, choose packages to watch, get an email when something changes. The first version leaves out the email.
 
+Where sign-in is offered, and where people land after it, is in [usability-plan.md](usability-plan.md): on My packages, never in front of anything.
+
 ## What a user can do
 
 1. Sign in with GitHub or Google. There is no password to store, and no sign-in email to send.
