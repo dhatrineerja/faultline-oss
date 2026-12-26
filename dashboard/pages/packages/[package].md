@@ -55,13 +55,13 @@ order by cast(m.similarity as double) desc
 
 ```sql switched
 select switched_to as name, cast(publishers as integer) as publishers, cast(recent as integer) as recent,
-    cast(dropped_by as integer) as dropped_by, cast(tracked as varchar) = 'true' as tracked, score, caution
+    cast(dropped_by as integer) as dropped_by, cast(back as integer) as back, cast(tracked as varchar) = 'true' as tracked, score, caution
 from faultline.switches where package = '${params.package}'
 order by publishers desc, name
 ```
 
 ```sql came_from
-select package as name, cast(publishers as integer) as publishers
+select package as name, cast(publishers as integer) as publishers, cast(known as varchar) = 'true' as known
 from faultline.switches where switched_to = '${params.package}'
 order by publishers desc, name
 limit 8
@@ -246,10 +246,10 @@ limit 12
   <p class="fl-note">In the last five years, {switched[0].dropped_by} publishers dropped {params.package} in a small, focused release. This is what they most often added in that same release:</p>
   <ul class="fl-links">
   {#each switched as s}
-    <li>{#if s.tracked}<a href={'/packages/' + s.name + '/'}>{s.name}</a>{:else}<a href={'https://pypi.org/project/' + s.name + '/'}>{s.name}</a>{/if}<span>{#if s.caution}<span class="fl-tag low">{s.caution}</span> {/if}{s.publishers} publishers, {s.recent} in the last year{s.score == null ? '' : ' · score ' + Number(s.score).toFixed(1)}</span></li>
+    <li>{#if s.tracked}<a href={'/packages/' + s.name + '/'}>{s.name}</a>{:else}<a href={'https://pypi.org/project/' + s.name + '/'}>{s.name}</a>{/if}<span>{#if s.caution}<span class="fl-tag low">{s.caution}</span> {/if}{s.publishers} publishers, {s.recent} in the last year{s.back >= 0.2 * s.publishers ? `, ${s.back} went the other way` : ''}{s.score == null ? '' : ' · score ' + Number(s.score).toFixed(1)}</span></li>
   {/each}
   </ul>
-  <p class="fl-note">Counted from the release history of every package on PyPI. It shows what people did, not that the new package is a drop-in replacement or that there is anything wrong with this one. <a href="/about/#what-others-switched-to">How this is counted</a></p>
+  <p class="fl-note">Counted from the release history of every package on PyPI. It shows what people did, not that the new package is a drop-in replacement or that there is anything wrong with this one. <a href="/about/#what-others-switched-to">How this is counted</a> · <a href="/switches/">All switches</a></p>
 </div>
 {/if}
 
@@ -258,7 +258,7 @@ limit 12
   <div class="head">People switched here from</div>
   <ul class="fl-links">
   {#each came_from as s}
-    <li><a href={'/packages/' + s.name + '/'}>{s.name}</a><span>{s.publishers} publishers</span></li>
+    <li>{#if s.known}<a href={'/packages/' + s.name + '/'}>{s.name}</a>{:else}<a href={'https://pypi.org/project/' + s.name + '/'}>{s.name}</a>{/if}<span>{s.publishers} publishers</span></li>
   {/each}
   </ul>
 </div>

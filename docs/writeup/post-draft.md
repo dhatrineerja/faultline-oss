@@ -61,7 +61,7 @@ From 1 January 2027, every signal's ranking is saved publicly at the start of ea
 
 ## What turned out useful
 
-- **What others switched to.** When a release drops one dependency and adds another, that is a sign of a switch. Counting this over five years of PyPI releases found 11 of 12 known switches. It also gave a suggestion to 1 of 4 packages that should have had none.
+- **What others switched to.** When a release drops one dependency and adds another, that is a sign of a switch. Counting this over five years of PyPI releases found 16 of 18 known switches, and it catches new ones as they happen: 310 publishers went from httpx to httpx2 within a year. It also gave a suggestion to 1 of 4 packages that should have had none.
 - **Checking your own list.** Paste a requirements file, or load an SBOM, and see what is archived, inactive, quiet or has an unfixed advisory. It runs in your browser.
 
 ## Limits

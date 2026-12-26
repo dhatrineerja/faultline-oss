@@ -43,3 +43,22 @@ The miss is adal in both runs: too few publishers dropped it.
 **The second rule was added after seeing the first result**, so it is not covered by the promise at the top. Reading the full list showed pairs such as "jaraco-classes to pytest" and "s3transfer to setuptools". They come from projects that list their whole environment as dependencies and change dozens at a time. The limit of 3 was the first value tried. It removed those, and let one control through: certifi to pydantic (33 of 171 publishers). That was left in rather than adjusting the numbers until it disappeared.
 
 The rule was not tuned beyond that. The second list still holds some pairs that are not replacements, such as "langchain-community to numpy", so the site says these are counts of what people did, not advice.
+
+## All of PyPI, and two more rules (26 December 2026, later)
+
+| Run | Known switches found | Controls with a wrong suggestion | Packages with a suggestion |
+| --- | --- | --- | --- |
+| Every dropped package, not only the 2,000 tracked, plus the two rules below | 16 of 18 | 1 of 4 | 292 |
+
+All 18 names from the list at the top could now be tested, because a package no longer has to be tracked. The misses are adal and pep8. The control that still fails is certifi to pydantic.
+
+**The new rules were added after reading the list**, so like the limit of 3 they are not covered by the promise at the top:
+
+- **Only the main direction.** A pair is left out when more publishers went the other way. This removed pypdf to pypdf2 (5 publishers, against 83 who went from pypdf2 to pypdf, and pypdf2 has an unfixed advisory) and typer to click (48 against 112).
+- **Not what came along.** A pair is left out when at least 80% of the publishers behind it added a stronger suggestion in the same release. This removed flask to uvicorn, which arrives with fastapi.
+
+Together they removed 27 of 363 pairs. The 80% was the only value tried; no pair fell between 60% and 83%, among the tracked packages.
+
+**Tried and not used:** comparing the descriptions of the two packages. Real switches such as peewee to sqlalchemy scored lower than wrong pairs such as flask to uvicorn, so no cut-off separates them.
+
+What is left still holds some pairs that are not replacements, such as msrest to isodate and langchain-community to numpy.

@@ -213,13 +213,14 @@ def export_switches(con: duckdb.DuckDBPyConnection, out: Path, lake: Path) -> No
         raise SystemExit("no pypi/switches table in the lake; run faultline.ingestion.switches")
     con.execute(
         f"""copy (
-            select s.package, s.switched_to, s.publishers, s.recent, s.dropped_by,
+            select s.package, s.switched_to, s.publishers, s.recent, s.dropped_by, s.back,
+                h.package is not null as known,
                 t.package is not null as tracked, round(t.score, 1) as score,
                 case when t.is_archived then 'archived on GitHub'
                     when t.is_inactive then 'not active on PyPI'
                     when t.open_advisories > 0 then 'unfixed security advisory' end as caution
             from read_parquet('{snapshots[-1].as_posix()}') as s
-            join health_score as h on h.package = s.package
+            left join health_score as h on h.package = s.package
             left join health_score as t on t.package = s.switched_to
             order by s.package, s.publishers desc, s.switched_to
         ) to '{(out / "switches.csv").as_posix()}' (header, delimiter ',')"""

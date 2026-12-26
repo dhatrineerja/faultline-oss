@@ -77,12 +77,15 @@ None of these change a score.
 
 ## What others switched to
 
+[See all of them](/switches/), or look one up.
+
 When a release of a package stops requiring one dependency and starts requiring another, that is a sign of a switch. Faultline looks for this in the last five years of releases of every package on PyPI, not only the 2,000 it tracks.
 
 - **It counts publishers, not packages**, so a company with 200 packages counts once.
 - **Only small changes count**: at most three dependencies dropped and three added. Bigger rewrites say little about what replaced what. Optional extras are ignored.
 - **A suggestion has to stand out**: at least 5 publishers, at least 5% of those that dropped the package, and added at least 5 times as often as when any other dependency is dropped.
-- **It can be wrong.** Two changes in one release may be unrelated, and dropping a package for something built into Python does not show up. In [a check against known switches](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/switch-check.md), 11 of 12 were found, and 1 of 4 packages that should have had no suggestion got one.
+- **Only the main direction is shown.** If more publishers went from B back to A, the switch from A to B is left out. Something that nearly always came along with a stronger suggestion is left out too.
+- **It can be wrong.** Two changes in one release may be unrelated, and dropping a package for something built into Python does not show up. In [a check against known switches](https://github.com/dhatrineerja/faultline-oss/blob/main/docs/evidence/switch-check.md), 16 of 18 were found, and 1 of 4 packages that should have had no suggestion got one.
 
 It is not part of the health score.
 

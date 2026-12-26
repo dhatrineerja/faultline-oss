@@ -19,7 +19,8 @@ flags as (
     group by package
 ),
 moves as (
-    select package, switched_to as moved_to, cast(publishers as integer) as moved
+    select package, switched_to as moved_to, cast(publishers as integer) as moved,
+        cast(recent as integer) >= 8 and cast(recent as integer) >= cast(publishers as integer) / 2 as leaving
     from faultline.switches
     where caution is null
     qualify row_number() over (partition by package order by cast(publishers as integer) desc, switched_to) = 1
@@ -27,7 +28,7 @@ moves as (
 select s.package, s.score, s.recency_score, s.status, s.release_recency_days as days,
     cast(s.is_archived as varchar) as is_archived, cast(s.is_inactive as varchar) as is_inactive,
     s.open_advisories, cast(s.possibly_stable as varchar) as possibly_stable,
-    p.path, f.licence_flags, m.moved_to, m.moved
+    p.path, f.licence_flags, m.moved_to, m.moved, cast(m.leaving as varchar) as leaving
 from faultline.scores s
 left join paths p on p.package = s.package
 left join flags f on f.package = s.package
@@ -42,4 +43,10 @@ from faultline.changes where package is not null and package <> ''
 order by cast(seen_on as date) desc, package
 ```
 
-<ProjectCheck data={check_rows} changes={check_changes} />
+```sql check_moves
+select package, switched_to, cast(publishers as integer) as publishers
+from faultline.switches where cast(known as varchar) <> 'true'
+order by package, publishers desc
+```
+
+<ProjectCheck data={check_rows} changes={check_changes} moves={check_moves} />

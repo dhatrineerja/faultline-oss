@@ -13,11 +13,12 @@
 
 	const nav = [
 		{ href: '/', label: 'Home' },
-		{ href: '/overview/', label: 'Overview' },
-		{ href: '/search/', label: 'Search' },
 		{ href: '/check/', label: 'Check my project' },
+		{ href: '/switches/', label: 'Switches' },
+		{ href: '/search/', label: 'Search' },
 		{ href: '/teams/', label: 'For teams' },
 		{ href: '/packages/', label: 'Packages' },
+		{ href: '/overview/', label: 'Overview' },
 		{ href: '/trends/', label: 'Trends' },
 		{ href: '/needs-support/', label: 'Needs support' },
 		{ href: '/about/', label: 'How it works' },

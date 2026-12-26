@@ -3,12 +3,14 @@
 	import { recall, remember, opml } from './watch.js';
 	export let data = [];
 	export let changes = [];
+	export let moves = [];
 	let text = '';
 	let saved = '';
 	let blocked = false;
 	onMount(() => {
 		saved = recall(window.localStorage);
-		const listed = new URLSearchParams(window.location.search).get('packages');
+		const from = (part) => new URLSearchParams(part.slice(1)).get('packages');
+		const listed = from(window.location.hash) ?? from(window.location.search);
 		text = listed ? listed.split(',').join('\n') : saved;
 	});
 
@@ -47,7 +49,11 @@
 	$: known = new Map(Array.from(data).map((r) => [key(r.package), r]));
 	$: asked = namesIn(text);
 	$: found = asked.filter(([k]) => known.has(k)).map(([k]) => ({ ...known.get(k), why: problems(known.get(k)) }));
-	$: missing = asked.filter(([k]) => !known.has(k)).map(([, name]) => name);
+	$: elsewhere = asked
+		.filter(([k]) => !known.has(k))
+		.map(([k, name]) => ({ name, k, to: Array.from(moves).filter((m) => key(m.package) === k) }))
+		.filter((m) => m.to.length);
+	$: missing = asked.filter(([k]) => !known.has(k) && !elsewhere.some((m) => m.k === k)).map(([, name]) => name);
 	$: byScore = (a, b) => (a.score ?? 101) - (b.score ?? 101);
 	$: groups = [
 		{ title: 'Worth a look', rows: found.filter((r) => r.why.length).sort(byScore) },
@@ -75,7 +81,7 @@
 		const file = event.target.files[0];
 		if (file) text = await file.text();
 	}
-	const example = () => (text = 'requests>=2.31\nflask\nsix\npandas\npydantic\noletools\nhttpx\n');
+	const example = () => (text = 'requests>=2.31\nflask\nsix\npandas\npydantic\noletools\nhttpx\npygame\n');
 </script>
 
 <div class="fl-check">
@@ -111,7 +117,7 @@
 								{#each r.why as w}<span class="fl-tag low">{w}</span>{/each}
 							</div>
 						{/if}
-						{#if r.why.length && r.moved_to}<p class="via">Others switched to <a href={'/packages/' + r.package + '/#switched'}>{r.moved_to}</a> ({r.moved} publishers)</p>{/if}
+						{#if r.moved_to && (r.why.length || String(r.leaving) === 'true')}<p class="via">Others switched to <a href={'/packages/' + r.package + '/#switched'}>{r.moved_to}</a> ({r.moved} publishers{String(r.leaving) === 'true' ? ', most of them in the last year' : ''})</p>{/if}
 						{#if r.path}<p class="via">Weakest link: {r.package} → {r.path}</p>{/if}
 					</li>
 				{/each}
@@ -130,10 +136,21 @@
 					</div>
 				</li>
 				<li>
-					<b>In a feed reader.</b> One file adds the feeds of all {found.length} packages.
+					<b>In a feed reader.</b> One file adds the feeds of all the tracked packages on your list.
 					<div class="actions"><button type="button" on:click={feeds}>Download the feed list</button></div>
 				</li>
 				<li><b>By email, from GitHub.</b> Add the <a href="https://github.com/dhatrineerja/faultline-oss/blob/main/docs/action.md#get-an-email">Faultline GitHub Action</a> to your repository. It keeps one issue up to date, and GitHub emails you about it.</li>
+			</ul>
+		{/if}
+		{#if elsewhere.length}
+			<h3>Not tracked, but others moved on ({elsewhere.length})</h3>
+			<ul class="fl-results">
+				{#each elsewhere as m}
+					<li>
+						<div class="top"><a href={'/switches/?from=' + m.k}>{m.name}</a></div>
+						<p class="via">Others switched to {m.to.map((t) => `${t.switched_to} (${t.publishers} publishers)`).join(', ')}</p>
+					</li>
+				{/each}
 			</ul>
 		{/if}
 		{#if missing.length}

@@ -2,7 +2,7 @@
 
 When a release of any PyPI package stops requiring A and starts requiring B, that is evidence of a
 switch from A to B. This reads five years of releases of every package on PyPI (ClickHouse's public
-copy, no account needed), counts those pairs for each tracked A, and keeps the ones that stand out.
+copy, no account needed), counts those pairs for every A, and keeps the ones that stand out.
 Counts are of different publishers, not packages, so one company with 200 packages counts once.
 Publishers are compared as hashes and are not stored.
 
@@ -32,6 +32,7 @@ MIN_PUBLISHERS = 5
 MIN_SHARE = 0.05
 MIN_LIFT = 5
 MOST_SHOWN = 3
+COMPANION = 0.8  # added in the same release as a stronger suggestion this often: it came along
 # A release that changes more than this many dependencies each way is a rewrite, or a project that
 # lists its whole environment. What it added says nothing about what replaced what.
 MOST_CHANGED = 3
@@ -47,6 +48,7 @@ SCHEMA = pa.schema(
         ("publishers", pa.int64()),  # different publishers that made this switch
         ("recent", pa.int64()),  # of those, in the last 12 months
         ("dropped_by", pa.int64()),  # different publishers that dropped the package
+        ("back", pa.int64()),  # different publishers that switched the other way
     ]
 )
 
@@ -102,7 +104,13 @@ def unpack(rows: list[dict]) -> list[dict]:
 
 
 def count(events: list[dict], tracked: dict[str, str]) -> list[dict]:
-    """Suggestions per tracked package, most common first, after the noise filter."""
+    """Suggestions per package, most common first, after the noise filter. Tracked packages keep
+    their own spelling.
+
+    A pair is left out when more publishers went the other way, and when nearly all who added it
+    added a stronger suggestion in the same release (flask to fastapi brings uvicorn along).
+    """
+    both = defaultdict(set)  # (package, added, also added) -> publishers
     droppers = defaultdict(set)  # package -> publishers that dropped it
     pairs = defaultdict(set)  # (package, added) -> publishers
     lately = defaultdict(set)  # the same, last 12 months only
@@ -114,28 +122,40 @@ def count(events: list[dict], tracked: dict[str, str]) -> list[dict]:
         for b in e["added"]:
             adders[b].add(who)
         for a in e["dropped"]:
-            if a in tracked:
-                droppers[a].add(who)
-                for b in e["added"]:
-                    pairs[a, b].add(who)
-                    if e["recent"]:
-                        lately[a, b].add(who)
+            droppers[a].add(who)
+            for b in e["added"]:
+                pairs[a, b].add(who)
+                if e["recent"]:
+                    lately[a, b].add(who)
+                for c in e["added"]:
+                    both[a, b, c].add(who)
     found = defaultdict(list)
     for (a, b), who in pairs.items():
         share = len(who) / len(droppers[a])
         usual = len(adders[b]) / len(anyone)
         if len(who) >= MIN_PUBLISHERS and share >= MIN_SHARE and share >= MIN_LIFT * usual:
             found[a].append((len(who), b))
+
+    def shown(a: str) -> list[tuple[int, str]]:
+        ranked = sorted(found[a], key=lambda x: (-x[0], x[1]))[:MOST_SHOWN]
+        return [
+            (n, b)
+            for n, b in ranked
+            if len(pairs.get((b, a), ())) <= n
+            and not any(m > n and len(both[a, b, c]) >= COMPANION * n for m, c in ranked)
+        ]
+
     return [
         {
-            "package": tracked[a],
+            "package": tracked.get(a, a),
             "switched_to": tracked.get(b, b),
             "publishers": n,
             "recent": len(lately[a, b]),
             "dropped_by": len(droppers[a]),
+            "back": len(pairs.get((b, a), ())),
         }
         for a in sorted(found)
-        for n, b in sorted(found[a], key=lambda x: (-x[0], x[1]))[:MOST_SHOWN]
+        for n, b in shown(a)
     ]
 
 
@@ -148,7 +168,7 @@ def run(root: Path, upload: bool) -> None:
     events = [e for part in parts for e in part]
     rows = count(events, tracked)
     packages = len({r["package"] for r in rows})
-    if packages < 100:
+    if packages < 200:
         raise SystemExit(f"only {packages} packages have a switch; nothing written")
     snapshot = datetime.now(UTC).date().isoformat()
     path = root / "pypi" / "switches" / f"snapshot={snapshot}" / "part.parquet"

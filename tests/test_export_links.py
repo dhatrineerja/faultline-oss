@@ -174,6 +174,7 @@ def test_switches_carry_the_known_problems_of_the_new_package(tmp_path):
             "publishers": [9, 6, 7],
             "recent": [3, 6, 0],
             "dropped_by": [40, 40, 20],
+            "back": [2, 0, 1],
         }
     )
     pq.write_table(table, folder / "part.parquet")
@@ -185,6 +186,8 @@ def test_switches_carry_the_known_problems_of_the_new_package(tmp_path):
     )
     ex.export_switches(con, tmp_path, tmp_path)
     assert (tmp_path / "switches.csv").read_text().splitlines()[1:] == [
-        "old,risky,9,3,40,true,60.0,unfixed security advisory",
-        "old,elsewhere,6,6,40,false,,",
+        # a package that is not tracked is listed too, but the page must not link to it
+        "gone,risky,7,0,20,1,false,true,60.0,unfixed security advisory",
+        "old,risky,9,3,40,2,true,true,60.0,unfixed security advisory",
+        "old,elsewhere,6,6,40,0,true,false,,",
     ]
