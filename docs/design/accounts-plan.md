@@ -1,8 +1,8 @@
 # Accounts: the plan
 
-**Parked on 26 December 2026.** Sending email needs a domain we own, and the owner decided not to buy one. Alerts work without accounts instead: a list remembered in the visitor's own browser, one feed per package, and the GitHub Action, whose issue GitHub sends by email. Pick this plan up again if people ask for accounts.
+**Next up, decided 26 December 2026: sign-in and a synced watch list, without emails.** Sign-in works on the current address. Only sending email needs a domain we own, and the owner decided not to buy one, so the email steps below stay parked. Alerts already work without an account: a list remembered in the browser, one feed per package, and the GitHub Action, whose issue GitHub sends by email.
 
-Nothing here is live. The first version does one thing: sign in, choose packages to watch, get an email when something changes.
+Nothing here is live. The full plan does one thing: sign in, choose packages to watch, get an email when something changes. The first version leaves out the email.
 
 ## What a user can do
 
@@ -49,9 +49,9 @@ The free plan caps the service at about 100 people who get an email on the same 
 ## Order of work
 
 1. Done: find the changes, and the feeds that need no account.
-2. Owner: buy a domain, create the Supabase and Resend projects, and put the keys in GitHub secrets.
-3. Watch page, sign-in, delete button, privacy page.
-4. Daily job: test run that sends to nobody, then to the owner only, then open to everyone.
+2. Owner: create a free Supabase project and set up GitHub sign-in for it.
+3. Sign-in, a watch list that follows the account, delete button, privacy page.
+4. Parked until there is a domain. Daily job: test run that sends to nobody, then to the owner only, then open to everyone.
 
 ## Before it opens to anyone
 
