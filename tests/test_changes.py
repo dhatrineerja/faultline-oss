@@ -73,3 +73,11 @@ def test_a_package_without_changes_has_a_valid_empty_feed(tmp_path):
     root = ElementTree.parse(tmp_path / "feeds" / "quiet.xml").getroot()
     assert root.findall("{*}entry") == []
     assert root.find("{*}updated").text == "2026-12-26T00:00:00Z"
+
+
+def test_every_package_gets_a_feed_even_without_a_repository(tmp_path):
+    # its page links to the feed, and one missing file stops the whole site build
+    con = _con(is_archived="null::boolean")
+    con.execute("update health_score set status = 'unmapped'")
+    changes.update(con, tmp_path / "lake", tmp_path / "out", tmp_path / "static", False, False)
+    assert (tmp_path / "static" / "feeds" / "a-b.xml").exists()

@@ -89,10 +89,11 @@ def write(path: Path, columns: list[str], rows: list[dict]) -> None:
 
 
 def facts(con) -> list[dict]:
-    """Today's facts from the health_score table, as the text they are saved as."""
+    """Today's facts from the health_score table, as the text they are saved as. Every package is
+    included, also one without a known repository: its page links to its feed."""
     rows = con.execute(
         "select package, is_archived, is_inactive, open_advisories, release_recency_days "
-        "from health_score where status != 'unmapped' order by package"
+        "from health_score order by package"
     ).fetchall()
 
     def text(value) -> str:
