@@ -1,6 +1,8 @@
 <script>
 	import { onMount } from 'svelte';
 	import { listed, add, drop } from './watch.js';
+	import { on as accounts } from './account-config.js';
+	import { lastSync } from './sync.js';
 	export let name;
 	let ready = false;
 	let kept = false;
@@ -11,6 +13,7 @@
 	function toggle() {
 		blocked = !(kept ? drop : add)(window.localStorage, name);
 		look();
+		if (accounts && lastSync(window.localStorage)) import('./account.js').then((a) => a.sync()).catch(() => {}); // tried again on My packages
 	}
 </script>
 

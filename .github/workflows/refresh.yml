@@ -84,6 +84,10 @@ jobs:
           HF_DATASET_REPO: ${{ secrets.HF_DATASET_REPO }}
         run: |
           python -m faultline.ingestion.repo_refresh --batch 100 || { echo "::warning::repo refresh failed; waiting repos are read on a later run"; exit 1; }
+      # Keeps the free accounts database from being paused. Does nothing while sign-in is off.
+      - name: Keep the accounts database awake
+        continue-on-error: true
+        run: node ops/keep_awake.mjs
       # Heartbeat. A run that never starts sends nothing, so silence is what raises the alert.
       - name: Ping the heartbeat after a good run
         if: success()

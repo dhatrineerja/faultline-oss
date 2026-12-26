@@ -23,6 +23,7 @@
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/poppins": "^5.3.1",
     "@huggingface/transformers": "^3.8.1",
+    "@supabase/supabase-js": "^2.121.0",
     "@sveltejs/vite-plugin-svelte": "^3.1.2",
     "autoprefixer": "^10.6.2",
     "debounce": "^1.2.1",

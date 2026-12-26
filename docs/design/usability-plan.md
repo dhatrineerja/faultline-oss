@@ -101,7 +101,7 @@ Sign-in never stands in front of anything. Everything works without it, as today
 | Just after keeping a list on Check my project | The same line, small | They have just shown they want to come back |
 | Anywhere else | Nothing | It would only be in the way |
 
-After signing in, a person lands on **My packages**, and the list from the browser is added to the account's list. Nobody else needs a different landing: a team report stays in the browser on purpose, so there is nothing to sign in for. The steps are in [accounts-plan.md](accounts-plan.md). Until it is built, the site does not mention accounts.
+After signing in, a person lands on **My packages**, and the list from the browser is added to the account's list. Nobody else needs a different landing: a team report stays in the browser on purpose, so there is nothing to sign in for. The steps are in [accounts-plan.md](accounts-plan.md). Until sign-in is switched on, the site does not mention accounts. What the site stores and sends is on the privacy page, linked from the foot of every page.
 
 ## How to check the plan
 

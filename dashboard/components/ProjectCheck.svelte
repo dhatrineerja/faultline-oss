@@ -1,6 +1,9 @@
 <script>
 	import { onMount } from 'svelte';
+	import AccountBox from './AccountBox.svelte';
 	import { recall, remember, opml } from './watch.js';
+	import { on as accounts } from './account-config.js';
+	import { lastSync } from './sync.js';
 	export let data = [];
 	export let changes = [];
 	export let moves = [];
@@ -9,9 +12,12 @@
 	let saved = '';
 	let blocked = false;
 	let ready = false;
+	let box; // the sign-in part, on My packages
+	let signedIn = false;
 	onMount(() => {
 		saved = recall(window.localStorage);
 		ready = true;
+		signedIn = accounts && !!lastSync(window.localStorage);
 		if (kept) return void (text = saved = recall(window.localStorage));
 		const from = (part) => new URLSearchParams(part.slice(1)).get('packages');
 		const listed = from(window.location.hash) ?? from(window.location.search);
@@ -73,7 +79,17 @@
 
 	function save(list) {
 		blocked = !remember(window.localStorage, list);
-		if (!blocked) saved = list.join('\n');
+		if (blocked) return;
+		saved = list.join('\n');
+		if (box) box.again();
+		else if (signedIn) import('./account.js').then((a) => a.sync()).catch(() => {}); // tried again on My packages
+	}
+
+	// the list in this browser changed because the account's did
+	function refresh() {
+		signedIn = !!lastSync(window.localStorage);
+		if (text === saved) text = recall(window.localStorage);
+		saved = recall(window.localStorage);
 	}
 
 	function feeds() {
@@ -90,6 +106,7 @@
 </script>
 
 <div class="fl-check">
+	{#if kept && accounts}<AccountBox bind:this={box} on:changed={refresh} />{/if}
 	{#if kept && ready && !saved}
 		<div class="fl-card">
 			<h3>Nothing here yet</h3>
@@ -98,7 +115,7 @@
 				<li><a href="/check/">Check my project</a>, then press "Remember my list"</li>
 				<li>Open any package and press "Add to my packages"</li>
 			</ul>
-			<p class="fl-note">The list is kept in this browser and nowhere else.</p>
+			{#if !signedIn}<p class="fl-note">The list is kept in this browser and nowhere else.</p>{/if}
 		</div>
 	{:else if kept && ready}
 		<details>
@@ -109,7 +126,7 @@
 				<button type="button" on:click={example}>Try an example</button>
 				{#if text}<button type="button" on:click={() => (text = '')}>Clear</button>{/if}
 			</div>
-			<p class="fl-note">This runs in your browser. What you paste is not sent anywhere.</p>
+			<p class="fl-note">{#if signedIn}Only the names of packages Faultline tracks go to your account, when you save.{:else}This runs in your browser. What you paste is not sent anywhere.{/if}</p>
 			{#if !isSaved}<div class="actions" style="margin-top:12px"><button type="button" on:click={() => save(names)}>Save changes</button></div>{/if}
 		</details>
 	{:else if !kept}
@@ -158,7 +175,7 @@
 			<p>No account needed. Pick whichever suits you:</p>
 			<ul class="watch">
 				<li>
-					<b>On this device.</b> Your list is kept in this browser and nowhere else. Come back to see what changed.
+					{#if signedIn}<b>In your account.</b> Your list is on every device you sign in on. Names Faultline does not track stay in this browser only.{:else}<b>On this device.</b> Your list is kept in this browser and nowhere else. Come back to see what changed.{#if accounts && !kept} <a href="/my/">Sign in on My packages</a> to see it on your other devices.{/if}{/if}
 					<div class="actions">
 						{#if isSaved}<button type="button" on:click={() => { save([]); if (kept) text = ''; }}>Forget my list</button>{#if !kept}<a href="/my/">Open My packages</a>{/if}
 						{:else}<button type="button" on:click={() => save(names)}>Remember my list</button>{/if}

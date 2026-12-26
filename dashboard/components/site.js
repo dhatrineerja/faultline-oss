@@ -46,6 +46,7 @@ export const foot = [
 	{ href: '/maintainers/', label: 'For maintainers' },
 	{ href: '/about/', label: 'How it works' },
 	{ href: '/data/', label: 'Data and licence' },
+	{ href: '/privacy/', label: 'Privacy' },
 	{ href: '/status/', label: 'Status' }
 ];
 
