@@ -1,6 +1,6 @@
 # Accounts: the plan
 
-**Built on 26 December 2026 and switched off.** Sign-in and a package list that follows the person, without emails. It appears on the site once the two public values of a Supabase project are filled in ([account-config.js](../../dashboard/components/account-config.js)). Until then the site does not mention accounts.
+**Built on 26 December 2026, switched on the day after.** Sign-in and a package list that follows the person, without emails. The public values of the Supabase project are in [account-config.js](../../dashboard/components/account-config.js). Emptying them switches sign-in off, and the site then does not mention accounts.
 
 Sending email needs a domain we own, and the owner decided not to buy one, so emails are out. Alerts already work without an account: a list remembered in the browser, one feed per package, and the GitHub Action, whose issue GitHub sends by email.
 
@@ -41,8 +41,8 @@ The site stays static. A free Supabase project is paused after about a week with
 
 1. **Supabase:** create a free project. Open the SQL Editor, paste all of `accounts/schema.sql`, press Run.
 2. **Supabase:** Authentication, Sign In / Providers, GitHub. Copy the callback URL shown there and leave the page open.
-3. **GitHub:** Settings, Developer settings, OAuth Apps, New OAuth App. Name `Faultline`, homepage `https://faultline-umber.vercel.app`, callback: the URL from step 2. Leave "Enable Device Flow" off. Register, then generate a client secret.
-4. **Supabase:** paste the client ID and secret into the GitHub provider, enable it, save. The secret goes nowhere else.
+3. **GitHub:** Settings, Developer settings, OAuth Apps, New OAuth App. Name `Faultline`, homepage `https://faultline-umber.vercel.app`, redirect URI (the callback): the URL from step 2. Leave "Enable Device Flow" off. Register, then generate a client secret.
+4. **Supabase:** paste the client ID and secret into the GitHub provider, enable it, save. The secret goes nowhere else. Switch the Email provider off: only GitHub is used.
 5. **Supabase:** Authentication, URL Configuration. Site URL `https://faultline-umber.vercel.app`, redirect URL `https://faultline-umber.vercel.app/my/`.
 6. **Code:** put the project URL, the publishable key and the region into `account-config.js`. All three are public. Never the secret key.
 7. Sign in on two devices, change the list on one, check the other, then delete the account.
