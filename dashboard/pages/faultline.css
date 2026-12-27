@@ -729,6 +729,11 @@ input:focus-visible {
   .fl-top nav .short { display: inline; }
 }
 
+@media (max-width: 380px) {
+  .fl-top nav { gap: 6px; }
+  .fl-top nav a { font-size: 13px; }
+}
+
 @media print {
   .fl-top, .fl-tabs, .fl-next, .fl-foot { display: none !important; }
 }

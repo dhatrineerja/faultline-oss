@@ -69,7 +69,7 @@ flowchart LR
 
 ## The menu
 
-Five entries, named after what people want to do. Everything else is one step below. No address changes, so old links keep working.
+Home, then five entries named after what people want to do. Everything else is one step below. No address changes, so old links keep working.
 
 | Menu | Pages inside |
 | --- | --- |

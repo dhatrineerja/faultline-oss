@@ -40,6 +40,7 @@
 				<a href={mine.href} class="mine" class:active={here(mine.href, path)}>{mine.label}</a>
 			</div>
 			<nav aria-label="Main">
+				<a href="/" class:active={path === '/'} aria-current={path === '/' ? 'page' : undefined}>Home</a>
 				{#each menu as item}
 					<a href={item.href} class:active={section === item} aria-current={here(item.href, path) ? 'page' : undefined}><span class="long">{item.label}</span><span class="short">{item.short}</span></a>
 				{/each}
