@@ -1,0 +1,9 @@
+[
+  {
+    "locked_on": "2027-01-01",
+    "scores_as_of": "2026-12-31",
+    "packages": 1724,
+    "sha256": "1e02a10281dd4f1ef0af859f29908fa5188c3403d8ca1a53bf35b7815a28abf8",
+    "grade_after": "2028-01-01"
+  }
+]
